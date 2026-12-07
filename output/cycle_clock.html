@@ -249,7 +249,7 @@ footer{font-size:12px;color:var(--muted);border-top:1px solid var(--rule);paddin
       <div class="stack" style="gap:6px">
         <h3>Industries vs the whole market, next 6 months</h3>
         <div class="bars" id="bars"></div>
-        <p class="small muted">Faded bars are within the range luck alone could produce (less than about 1.65 standard errors from zero).</p>
+        <p class="small muted">Faded bars are within the range luck alone could produce: less than 1.65 standard errors from zero, the 90% level. That is a looser bar than the usual 2, so treat an unfaded bar as suggestive, not proven.</p>
       </div>
       <div class="stack" style="gap:6px">
         <h3>Also over the next 6 months</h3>
@@ -397,7 +397,7 @@ footer{font-size:12px;color:var(--muted);border-top:1px solid var(--rule);paddin
       <ul>
         <li><strong>Growth hand.</strong> The average of nine inputs, each compared with its own history: industrial production, payroll jobs, real household income excluding government payments, real business sales and housing starts (each versus a year ago); the 12-month change in the unemployment rate and in jobless claims (counted as strength when they fall); and the Philadelphia Fed's survey of manufacturers' activity and new orders, the longest free stand-in for the ISM survey.</li>
         <li><strong>Inflation hand.</strong> The average of five inputs that measure whether inflation is speeding up: oil's price change over a year, and the six-month change in the yearly inflation rate for producer commodity prices, consumer prices, core consumer prices and hourly wages. Inflation can be high and still score as "cooling" if it is falling. <span id="cpiLevels"></span></li>
-        <li>Each hand is smoothed with a three-month average and rescaled so that 1 is a typical swing. A cell border sits wherever a third of all months fall below it.</li>
+        <li>Each hand is smoothed with a three-month average and rescaled so that 1 is a typical swing (one standard deviation). Returns are simple annual rates: the average monthly return times 12, before costs and taxes. A cell border sits wherever a third of all months fall below it.</li>
         <li>Scoring starts in <span class="startM"></span>, when every input exists. RenMac's history starts in 1964.</li>
       </ul>
     </details>
@@ -424,14 +424,14 @@ footer{font-size:12px;color:var(--muted);border-top:1px solid var(--rule);paddin
     <details>
       <summary>Glossary</summary>
       <dl>
-        <dt>Cyclicals</dt><dd>Industries whose profits swing with the economy, such as carmakers, manufacturers, tech and retailers.</dd>
+        <dt>Cyclicals</dt><dd>Industries whose profits swing with the economy, such as carmakers, manufacturers and tech. (Retail is usually counted too, but in this data it did not move with the economy, so it is left out.)</dd>
         <dt>Defensives</dt><dd>Industries people keep paying for in bad times: groceries and household goods, utilities, health care.</dd>
         <dt>Beat cash by</dt><dd>Stocks' return minus what a Treasury bill paid over the same time. It shows the reward for taking stock-market risk.</dd>
         <dt>10-year yield</dt><dd>The interest rate on 10-year US government bonds. "bp" means basis points; 100 bp is one percentage point.</dd>
         <dt>Fed funds rate</dt><dd>The overnight interest rate the Federal Reserve targets. "pt" means percentage points.</dd>
         <dt>Percentile</dt><dd>Where a reading ranks among all past months. 76th percentile means at or above about 76% of them.</dd>
-        <dt>Standard error</dt><dd>How much an average would wobble from luck alone. A gap of about 2 standard errors or more is the usual bar for "probably not luck".</dd>
-        <dt>Z-score</dt><dd>How far a number is from its long-run average, measured in typical swings. +2 is unusual; +3 is rare.</dd>
+        <dt>Standard error</dt><dd>How much an average would wobble from luck alone. A gap of about 2 standard errors or more (the 95% level) is the usual bar for "probably not luck"; this page fades bars below 1.65 (the 90% level).</dd>
+        <dt>Z-score</dt><dd>How far a number is from its long-run average, measured in typical swings (standard deviations). +2 is unusual; +3 is rare.</dd>
       </dl>
     </details>
   </section></details>
