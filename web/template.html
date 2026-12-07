@@ -1,34 +1,34 @@
 <title>Open Cycle Clock</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;0,8..60,700;1,8..60,400&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
 <style>
 /* Layout: instrument panel. Plain-English "right now" band; the dial (left) beside its cell readout (right);
    then the evidence, each section answering one question; then method. */
 :root{
-  --bg:#e9ece6; --panel:#f6f7f3; --ink:#18212b; --muted:#56606a; --rule:#c9cfc6;
-  --accent:#a8541c; --good:#2f7d62; --bad:#b23a35; --mid:#d9dcd3;
-  --g-line:#2c6c9e; --i-line:#a8541c; --rec:rgba(24,33,43,.08); --soft:#eef0eb;
-  --f-display:"Archivo",ui-sans-serif,system-ui,sans-serif;
-  --f-body:"Archivo",ui-sans-serif,system-ui,sans-serif;
-  --f-data:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
+  --bg:#fbfaf6; --panel:#fbfaf6; --ink:#1b1a18; --muted:#6b665e; --rule:#d9d4ca;
+  --accent:#c4361f; --good:#2f7d62; --bad:#c4361f; --mid:#e6e1d6;
+  --g-line:#2c6c9e; --i-line:#c4361f; --rec:rgba(27,26,24,.07); --soft:#f3f0e9;
+  --f-display:"Source Serif 4",Georgia,serif;
+  --f-body:"Source Serif 4",Georgia,serif;
+  --f-data:"IBM Plex Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
 }
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
-  --bg:#12171d; --panel:#1a2129; --ink:#e4e8e2; --muted:#9aa5ae; --rule:#2e3842;
-  --accent:#e08a4a; --good:#4fb48e; --bad:#e0685f; --mid:#2a333c;
-  --g-line:#6aa8da; --i-line:#e08a4a; --rec:rgba(228,232,226,.07); --soft:#212932; color-scheme:dark}}
+  --bg:#141311; --panel:#141311; --ink:#e9e5dd; --muted:#a29c90; --rule:#36332d;
+  --accent:#e2613f; --good:#4fb48e; --bad:#e2613f; --mid:#2a2824;
+  --g-line:#6aa8da; --i-line:#e2613f; --rec:rgba(233,229,221,.07); --soft:#1d1c19; color-scheme:dark}}
 :root[data-theme="dark"]{
-  --bg:#12171d; --panel:#1a2129; --ink:#e4e8e2; --muted:#9aa5ae; --rule:#2e3842;
-  --accent:#e08a4a; --good:#4fb48e; --bad:#e0685f; --mid:#2a333c;
-  --g-line:#6aa8da; --i-line:#e08a4a; --rec:rgba(228,232,226,.07); --soft:#212932; color-scheme:dark}
+  --bg:#141311; --panel:#141311; --ink:#e9e5dd; --muted:#a29c90; --rule:#36332d;
+  --accent:#e2613f; --good:#4fb48e; --bad:#e2613f; --mid:#2a2824;
+  --g-line:#6aa8da; --i-line:#e2613f; --rec:rgba(233,229,221,.07); --soft:#1d1c19; color-scheme:dark}
 *{box-sizing:border-box}
-body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:15px;line-height:1.55;
+body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:16.5px;line-height:1.55;
   padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:20px 48px}
 .wrap{max-width:1180px;margin:0 auto;display:flex;flex-direction:column;gap:22px}
 h1,h2,h3{font-family:var(--f-display);text-wrap:balance;margin:0}
-h1{font-stretch:118%;font-weight:800;font-size:clamp(28px,4.4vw,42px);letter-spacing:-.01em;line-height:1.05}
-h2{font-stretch:110%;font-weight:700;font-size:20px;line-height:1.25}
-h3{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--muted)}
+h1{font-weight:600;font-size:clamp(28px,4.4vw,40px);letter-spacing:-.01em;line-height:1.08}
+h2{font-weight:600;font-size:21px;line-height:1.25}
+h3{font-size:15px;font-weight:600;font-variant-caps:all-small-caps;letter-spacing:.09em;color:var(--muted)}
 p{margin:0}
 .mono{font-family:var(--f-data);font-variant-numeric:tabular-nums}
 .muted{color:var(--muted)}
@@ -46,7 +46,7 @@ header p{max-width:72ch;color:var(--muted)}
 /* right now */
 .now{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:26px;align-items:start}
 @media (max-width:860px){.now{grid-template-columns:1fr}}
-.now .zone{font-family:var(--f-display);font-stretch:122%;font-weight:800;font-size:clamp(26px,3.6vw,36px);line-height:1.05}
+.now .zone{font-family:var(--f-display);font-style:italic;font-weight:600;font-size:clamp(34px,5.4vw,52px);line-height:1.02;color:var(--accent)}
 .now .lede{font-size:16px;max-width:62ch}
 .now ul{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:7px;max-width:62ch}
 .gauge{display:flex;flex-direction:column;gap:5px}
@@ -110,6 +110,24 @@ td.num,th.num{text-align:right}
 td.num{font-family:var(--f-data);font-variant-numeric:tabular-nums;white-space:nowrap}
 tr.diff td{background:var(--soft)}
 .axis svg{display:block;max-width:100%;height:auto}
+.kick{font-size:15px;font-weight:600;font-variant-caps:all-small-caps;letter-spacing:.09em;color:var(--accent)}
+.stance{font-size:clamp(18px,2.2vw,21px);line-height:1.45;max-width:46ch}
+.stance b{font-weight:700}
+.sc4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border:1px solid var(--rule);margin:4px 0 2px}
+.sc4>div{padding:9px 10px 10px;text-align:center}.sc4>div+div{border-left:1px solid var(--rule)}
+.sc4 .l{display:block;font-size:13px;color:var(--muted)}.sc4 .v{display:block;font-weight:600;font-size:17px;font-variant-caps:all-small-caps;letter-spacing:.06em}
+.sc4 .s{display:block;font:400 11.5px/1.3 var(--f-data);color:var(--muted)}
+@media (max-width:560px){.sc4{grid-template-columns:1fr 1fr}.sc4>div:nth-child(3){border-left:0}.sc4>div:nth-child(n+3){border-top:1px solid var(--rule)}}
+.foldgroup,.foldgroup>div{display:block!important}
+.evh{font-size:15px;font-weight:600;font-variant-caps:all-small-caps;letter-spacing:.1em;color:var(--muted);border-bottom:1px solid var(--ink);padding-bottom:6px;margin-top:10px}
+details.fold{border:0;border-bottom:1px solid var(--rule);padding:0}
+details.fold>summary{list-style:none;display:flex;gap:12px;align-items:baseline;padding:14px 2px;font-size:19px}
+details.fold>summary::-webkit-details-marker{display:none}
+details.fold>summary::after{content:"+";color:var(--accent);font-weight:400;margin-left:8px}
+details.fold[open]>summary::after{content:"−"}
+details.fold>summary span{margin-left:auto;font-size:15px;font-weight:400;font-style:italic;color:var(--muted);text-align:right}
+details.fold>section,details.fold>div{margin-bottom:18px}
+details.fold h2[id$="H"]{display:none}
 .verdict{border-left:3px solid var(--accent);padding:2px 0 2px 12px;max-width:72ch}
 .histwrap{display:grid;grid-template-columns:auto minmax(0,1fr)}
 #histbox{overflow-x:auto}
@@ -123,7 +141,7 @@ tr.diff td{background:var(--soft)}
 .prose > *{max-width:76ch}
 .prose ul{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:6px}
 details{border-top:1px solid var(--rule);padding-top:10px}
-summary{cursor:pointer;font-weight:700;font-family:var(--f-display);font-stretch:108%}
+summary{cursor:pointer;font-weight:600;font-family:var(--f-display)}
 details[open] summary{margin-bottom:8px}
 dl{display:grid;grid-template-columns:max-content 1fr;gap:6px 14px;margin:0}
 dt{font-weight:700} dd{margin:0}
@@ -143,8 +161,9 @@ footer{font-size:12px;color:var(--muted);border-top:1px solid var(--rule);paddin
 
 <div class="wrap">
   <header>
-    <h1>Open Cycle Clock</h1>
-    <p>Where is the US economy in its cycle, and what has that meant for stocks? This is an open-source rebuild of the Market Cycle Clock that the research firm RenMac publishes each month. It places every month since <span id="startYr"></span> on a grid using two "hands": how fast the economy is growing, and whether inflation is speeding up or slowing down.</p>
+    <span class="kick">Open Cycle Clock · updated every Saturday</span>
+    <h1>Where is the U.S. economy in its cycle, and what does that mean for stocks?</h1>
+    <p>An open-source rebuild of the Market Cycle Clock that the research firm RenMac publishes each month. It places every month since <span id="startYr"></span> on a grid using two "hands": how fast the economy is growing, and whether inflation is speeding up or slowing down.</p>
     <p class="small" id="stamp" style="color:var(--ink)"></p>
     <div class="howto"><span><b>→</b> Growth: weak on the left, strong on the right</span><span><b>↑</b> Inflation: cooling at the bottom, heating at the top</span><span><b>■</b> Each cell: what stocks did over the following year</span></div>
   </header>
@@ -156,6 +175,8 @@ footer{font-size:12px;color:var(--muted);border-top:1px solid var(--rule);paddin
     <div class="stack">
       <h3 id="nowWhen">Latest reading</h3>
       <div class="zone" id="nowZone">–</div>
+      <p class="stance" id="nowStance"></p>
+      <div class="sc4" id="nowScore"></div>
       <p class="lede" id="nowLede"></p>
       <ul id="nowPoints"></ul>
     </div>
@@ -238,7 +259,8 @@ footer{font-size:12px;color:var(--muted);border-top:1px solid var(--rule);paddin
   </div>
 
   <!-- WHICH HAND -->
-  <section class="panel stack" aria-labelledby="whichH">
+  <h2 class="evh">The evidence and the method</h2>
+<details class="fold"><summary>Which hand actually matters?<span>growth vs inflation, with error bars</span></summary><section class="panel stack" aria-labelledby="whichH">
     <div class="dialhead">
       <h2 id="whichH">Which hand actually matters?</h2>
       <div class="seg" role="group" aria-label="Time horizon" id="horSeg"></div>
@@ -255,10 +277,10 @@ footer{font-size:12px;color:var(--muted);border-top:1px solid var(--rule);paddin
       <p class="small muted measure" style="margin-bottom:8px" id="cellIntro"></p>
       <div class="tablewrap"><table id="cellTable"><thead><tr><th>Cell</th><th class="num">All years</th><th class="num" id="thH1">First half</th><th class="num">1995–now</th><th class="num">Real-time</th><th class="num">Months</th></tr></thead><tbody></tbody></table></div>
     </details>
-  </section>
+  </section></details>
 
   <!-- REPORT CARD -->
-  <section class="panel stack" aria-labelledby="rcH">
+  <details class="fold"><summary>Report card: would a professional trust it?<span>placebo tests</span></summary><section class="panel stack" aria-labelledby="rcH">
     <h2 id="rcH">Report card: would a professional trust it?</h2>
     <p class="muted measure" id="rcIntro"></p>
     <div class="tablewrap"><table id="report"><thead><tr><th>Grade</th><th>Test</th><th>Result</th></tr></thead><tbody></tbody></table></div>
@@ -278,10 +300,10 @@ footer{font-size:12px;color:var(--muted);border-top:1px solid var(--rule);paddin
       <p class="small muted measure" style="margin-bottom:8px">deGraaf sorts sectors by how their relative performance tracks future economic growth. Here: each industry's return relative to the whole market over 12 months, correlated with real GDP growth over the same 12 months. The clock's cyclical and defensive groups follow this ranking.</p>
       <div class="tablewrap"><table id="cycTable"><thead><tr><th>Industry</th><th class="num">Correlation with GDP growth</th><th>Used as</th></tr></thead><tbody></tbody></table></div>
     </details>
-  </section>
+  </section></details>
 
   <!-- TRADING TEST -->
-  <section class="panel stack" aria-labelledby="btH">
+  <details class="fold"><summary>Could you have traded on it?<span>the cash-switch rule</span></summary><section class="panel stack" aria-labelledby="btH">
     <h2 id="btH">Could you have traded on it?</h2>
     <p class="muted measure" id="btIntro"></p>
     <div class="cols2">
@@ -306,10 +328,10 @@ footer{font-size:12px;color:var(--muted);border-top:1px solid var(--rule);paddin
       <div id="btEdge"></div>
       <div class="tablewrap" style="margin-top:10px"><table id="btOut"><thead><tr><th>In cash</th><th class="num">Months</th><th class="num">Stocks did</th><th class="num">Cash earned</th><th></th></tr></thead><tbody></tbody></table></div>
     </details>
-  </section>
+  </section></details>
 
   <!-- HISTORY -->
-  <section class="panel stack" aria-labelledby="histH">
+  <details class="fold"><summary>Both hands over time<span>since the late 1960s</span></summary><section class="panel stack" aria-labelledby="histH">
     <div class="dialhead">
       <h2 id="histH">Both hands over time</h2>
       <span class="legend"><span style="color:var(--g-line)">━ Growth</span><span style="color:var(--i-line)">━ Inflation direction</span><span>▒ Recession</span><span>dashed = borders between thirds</span></span>
@@ -317,30 +339,30 @@ footer{font-size:12px;color:var(--muted);border-top:1px solid var(--rule);paddin
     <p class="small muted measure">Zero is the long-run average; +1 is one typical swing above it. Growth tends to turn first and inflation follows about three months later, so inflation spikes come late in expansions and fade in recessions. The vertical line follows the slider.</p>
     <div class="histwrap"><svg id="histY" aria-hidden="true"></svg><div id="histbox"><svg id="hist" role="img" aria-label="Growth and inflation hands over time"></svg></div></div>
     <p class="small muted" id="histHint"></p>
-  </section>
+  </section></details>
 
-  <div class="cols2">
-    <section class="panel stack" aria-labelledby="inH">
+  <div class="foldgroup">
+    <details class="fold"><summary>What is moving the hands<span>each input now</span></summary><section class="panel stack" aria-labelledby="inH">
       <h2 id="inH">What is moving the hands</h2>
       <p class="small muted">Each input compared with its own history. 0 is normal. For growth, +1 means unusually strong; for inflation, +1 means prices speeding up unusually fast. ▲ and ▼ mark readings more than half a typical swing from normal. "Carried" inputs have not reported this month yet, so their last value stands in.</p>
       <div class="tablewrap"><table id="inputs"><thead><tr><th>Input</th><th class="num">Now</th><th class="num">6 mo ago</th></tr></thead><tbody></tbody></table></div>
-    </section>
+    </section></details>
     <div class="col">
-      <section class="panel stack" aria-labelledby="sensH">
+      <details class="fold"><summary>How firm is today's reading?<span>rebuilt different ways</span></summary><section class="panel stack" aria-labelledby="sensH">
         <h2 id="sensH">How firm is today's reading?</h2>
         <p class="small muted" id="sensIntro"></p>
         <div class="tablewrap"><table id="sens"><thead><tr><th>If you change this</th><th>Cell</th><th class="num">Growth</th><th class="num">Inflation</th></tr></thead><tbody></tbody></table></div>
-      </section>
-      <section class="panel stack" aria-labelledby="ckH">
+      </section></details>
+      <details class="fold"><summary>Checked against RenMac<span>its published calls</span></summary><section class="panel stack" aria-labelledby="ckH">
         <h2 id="ckH">Checked against RenMac</h2>
         <p class="small muted">RenMac's inputs are proprietary. These are positions it described in public, compared with this clock for the latest data available on the date of each statement.</p>
         <div class="cards" id="checks"></div>
         <p class="small" id="checkSum"></p>
-      </section>
+      </section></details>
     </div>
   </div>
 
-  <section class="panel stack" aria-labelledby="dataH">
+  <details class="fold"><summary>Data, sources and the professional standard<span>inputs and cross-checks</span></summary><section class="panel stack" aria-labelledby="dataH">
     <h2 id="dataH">Data, sources and the professional standard</h2>
     <p class="muted measure">Where every number comes from, how it was checked, how this clock compares with what professionals pay for, and what it would still need before a fund could rely on it.</p>
     <div class="cols2">
@@ -364,9 +386,9 @@ footer{font-size:12px;color:var(--muted);border-top:1px solid var(--rule);paddin
     </tbody></table></div>
     <h3>What it would still need before a fund could rely on it</h3>
     <ol class="small measure" id="needs" style="margin:0;padding-left:20px"></ol>
-  </section>
+  </section></details>
 
-  <section class="panel prose" aria-labelledby="howH">
+  <details class="fold"><summary>How it works<span>the method</span></summary><section class="panel prose" aria-labelledby="howH">
     <h2 id="howH">How it works</h2>
     <p><strong>The idea.</strong> Stock prices react less to whether the economy is good or bad than to whether things are getting better or worse, and to how the Federal Reserve is likely to respond. When inflation is cooling, the Fed has room to cut rates. When it is heating up, the Fed leans against it. The clock puts growth and inflation on one picture so you can see which combination you are in and what has followed it before.</p>
     <p><strong>What RenMac has said about its version.</strong> Jeff deGraaf's clock puts inflation on the vertical axis and growth on the horizontal, divides each into thirds, and scores the nine cells by what stocks, sectors and bond yields did next, using data back to 1964. He has said the inputs do not lean on CPI, that energy prices drive much of the inflation signal, that the direction of inflation matters more than its level, and that inputs are chosen for their effect on the stock market rather than on the economy. In a Mauldin Economics interview (December 2025) he argued that inflation matters more to stock returns than growth does, and that weak growth often comes before better returns because it invites policy support.</p>
@@ -412,7 +434,7 @@ footer{font-size:12px;color:var(--muted);border-top:1px solid var(--rule);paddin
         <dt>Z-score</dt><dd>How far a number is from its long-run average, measured in typical swings. +2 is unusual; +3 is rare.</dd>
       </dl>
     </details>
-  </section>
+  </section></details>
 
   <footer id="foot"></footer>
 </div>
@@ -480,7 +502,17 @@ function drawNow(){
     `Six months on, the clock was still here ${Math.round(stay*100)}% of the time. The most common move was to ${Z(nk).name} (${Math.round(others[0][0]*100)}%).`,
     `The simple trading rule tested further down would hold ${B.in_cash_next?"cash (Treasury bills)":"stocks"} in ${addM(B.signal_month,2)}.`,
   ];
-  document.getElementById("nowPoints").innerHTML=pts.filter(Boolean).map(p=>`<li>${p}</li>`).join("");
+  const keep=[pts[0],pts[1],pts[2],pts[5]];
+  document.getElementById("nowPoints").innerHTML=keep.filter(Boolean).map(p=>`<li>${p}</li>`).join("");
+  const ratio=FA[0]>0?FA[2]/FA[0]:null;
+  document.getElementById("nowStance").innerHTML=r===2
+    ? `<b>Lean cautious.</b> Inflation is heating up. In the past that has made a 10%+ fall within a year ${ratio&&ratio>=1.5?"much ":""}more likely (${Math.round(FA[2]*100)}% of the time, against ${Math.round(FA[0]*100)}% when inflation was cooling), though returns have usually stayed positive, just smaller.`
+    : r===0
+    ? `<b>Lean constructive.</b> Inflation is cooling. In the past that has meant better returns (${pct(I[0])} a year on average, against ${pct(I[2])} when heating) and fewer big falls.`
+    : `<b>Neutral.</b> Inflation is steady, so the clock's strongest signal, the inflation row, is quiet. Returns after steady-inflation months have been close to average (${pct(I[1])} a year).`;
+  const sc=[["Growth",COLW[col],`${ord(Math.round(c.x*100))} percentile`],["Inflation",ROWW[r],`${ord(Math.round(c.y*100))} percentile`],
+            ["Next year, this cell",pct(z.f12.mean),`all months ${pct(A.f12_mean)}`],["Trading rule",B.in_cash_next?"In cash":"In stocks",`for ${addM(B.signal_month,2)}`]];
+  document.getElementById("nowScore").innerHTML=sc.map(([l,v,x])=>`<div><span class="l">${l}</span><span class="v">${v}</span><span class="s">${x}</span></div>`).join("");
   const gauge=(id,txt,v,v6,names,third)=>{
     const tr=document.getElementById(id);
     tr.querySelectorAll(".pin,.pin6").forEach(e=>e.remove());
@@ -859,6 +891,7 @@ function init(){
   full();
   let rt,lastW=0;const redraw=()=>{const w=document.querySelector(".wrap").clientWidth;if(w===lastW)return;lastW=w;clearTimeout(rt);rt=setTimeout(()=>{render();drawEvidence();drawBacktest();},60);};
   try{new ResizeObserver(redraw).observe(document.querySelector(".wrap"));}catch(e){window.addEventListener("resize",redraw);}
+  document.querySelectorAll("details.fold").forEach(d=>d.addEventListener("toggle",()=>{if(d.open){lastW=0;redraw();}}));
   window.addEventListener("load",()=>{lastW=0;redraw();});
   try{matchMedia("(prefers-color-scheme: dark)").addEventListener("change",full);}catch(e){}
   new MutationObserver(full).observe(document.documentElement,{attributes:true,attributeFilter:["data-theme"]});
