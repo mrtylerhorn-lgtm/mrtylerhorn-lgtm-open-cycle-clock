@@ -170,37 +170,6 @@ footer{font-size:12px;color:var(--muted);border-top:1px solid var(--rule);paddin
 
   <div class="changes" id="changes" hidden></div>
 
-  <!-- RIGHT NOW -->
-  <section class="panel now" aria-label="Current reading">
-    <div class="stack">
-      <h3 id="nowWhen">Latest reading</h3>
-      <div class="zone" id="nowZone">–</div>
-      <p class="stance" id="nowStance"></p>
-      <div class="sc4" id="nowScore"></div>
-      <p class="lede" id="nowLede"></p>
-      <ul id="nowPoints"></ul>
-    </div>
-    <div class="stack">
-      <div class="gauge">
-        <div class="lab"><strong>Growth</strong><span class="muted" id="gTxt"></span></div>
-        <div class="track" id="gTrack"><span></span><span></span><span></span></div>
-        <div class="ticks"><span>Weak</span><span>Average</span><span>Strong</span></div>
-      </div>
-      <div class="gauge">
-        <div class="lab"><strong>Inflation direction</strong><span class="muted" id="iTxt"></span></div>
-        <div class="track" id="iTrack"><span></span><span></span><span></span></div>
-        <div class="ticks"><span>Cooling</span><span>Steady</span><span>Heating</span></div>
-      </div>
-      <p class="small muted">Each bar ranks the latest reading against every past month. The thick mark is now; the hollow circle is six months ago. Each third holds the same number of past months.</p>
-      <p class="small" id="nearLine"></p>
-      <div class="stack" style="gap:4px">
-        <h3>The numbers behind it</h3>
-        <div class="tablewrap"><table id="facts"><thead><tr><th></th><th class="num">6 mo ago</th><th class="num">Latest</th></tr></thead><tbody></tbody></table></div>
-        <p class="small muted" id="earlyLine"></p>
-      </div>
-    </div>
-  </section>
-
   <!-- DIAL + READOUT -->
   <div class="main">
     <div class="col">
@@ -257,6 +226,38 @@ footer{font-size:12px;color:var(--muted);border-top:1px solid var(--rule);paddin
       </div>
     </section>
   </div>
+
+  <!-- RIGHT NOW -->
+  <section class="panel now" aria-label="Current reading">
+    <div class="stack">
+      <h3 id="nowWhen">Latest reading</h3>
+      <div class="zone" id="nowZone">–</div>
+      <p class="stance" id="nowStance"></p>
+      <div class="sc4" id="nowScore"></div>
+      <p class="lede" id="nowLede"></p>
+      <ul id="nowPoints"></ul>
+    </div>
+    <div class="stack">
+      <div class="gauge">
+        <div class="lab"><strong>Growth</strong><span class="muted" id="gTxt"></span></div>
+        <div class="track" id="gTrack"><span></span><span></span><span></span></div>
+        <div class="ticks"><span>Weak</span><span>Average</span><span>Strong</span></div>
+      </div>
+      <div class="gauge">
+        <div class="lab"><strong>Inflation direction</strong><span class="muted" id="iTxt"></span></div>
+        <div class="track" id="iTrack"><span></span><span></span><span></span></div>
+        <div class="ticks"><span>Cooling</span><span>Steady</span><span>Heating</span></div>
+      </div>
+      <p class="small muted">Each bar ranks the latest reading against every past month. The thick mark is now; the hollow circle is six months ago. Each third holds the same number of past months.</p>
+      <p class="small" id="nearLine"></p>
+      <div class="stack" style="gap:4px">
+        <h3>The numbers behind it</h3>
+        <div class="tablewrap"><table id="facts"><thead><tr><th></th><th class="num">6 mo ago</th><th class="num">Latest</th></tr></thead><tbody></tbody></table></div>
+        <p class="small muted" id="earlyLine"></p>
+      </div>
+    </div>
+  </section>
+
 
   <!-- WHICH HAND -->
   <h2 class="evh">The evidence and the method</h2>
