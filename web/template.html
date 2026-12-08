@@ -252,7 +252,8 @@ footer{font-size:12px;color:var(--muted);border-top:1px solid var(--rule);paddin
       <p class="small" id="nearLine"></p>
       <div class="stack" style="gap:4px">
         <h3>The numbers behind it</h3>
-        <div class="tablewrap"><table id="facts"><thead><tr><th></th><th class="num">6 mo ago</th><th class="num">Latest</th></tr></thead><tbody></tbody></table></div>
+        <div class="tablewrap"><table id="facts"><thead><tr><th></th><th class="num">6 mo earlier</th><th class="num">Latest</th><th class="num">Month</th></tr></thead><tbody></tbody></table></div>
+        <p class="small muted" id="estLine"></p>
         <p class="small muted" id="earlyLine"></p>
       </div>
     </div>
@@ -485,7 +486,7 @@ function drawNow(){
   const dir=(a,b)=>b>a+0.15?"up from":b<a-0.15?"down from":"little changed from";
   const oilChg=fx.oil.yoy;
   document.getElementById("nowLede").innerHTML=
-    `${ROWNAME[r]}, ${COLNAME[col]}. Consumer inflation is ${fx.cpi.now.toFixed(1)}%, ${dir(fx.cpi.ago6,fx.cpi.now)} ${fx.cpi.ago6.toFixed(1)}% six months earlier${oilChg!=null&&Math.abs(oilChg)>0.05?`, and oil is ${oilChg>0?"up":"down"} ${Math.round(Math.abs(oilChg))}% from a year ago`:""}. After past readings in this cell, stocks returned an average of <strong>${pct(z.f12.mean)} over the next 12 months</strong>, against ${pct(A.f12_mean)} for all months.`;
+    `${ROWNAME[r]}, ${COLNAME[col]}. Consumer inflation ${fx.cpi.estimated?"was an estimated":"was"} ${fx.cpi.now.toFixed(1)}% in ${monthName(fx.cpi.asof)}, ${dir(fx.cpi.ago6,fx.cpi.now)} ${fx.cpi.ago6.toFixed(1)}% six months earlier${oilChg!=null&&Math.abs(oilChg)>0.05?`, and oil in ${monthName(fx.oil.asof)} was ${oilChg>0?"up":"down"} ${Math.round(Math.abs(oilChg))}% from a year earlier`:""}. After past readings in this cell, stocks returned an average of <strong>${pct(z.f12.mean)} over the next 12 months</strong>, against ${pct(A.f12_mean)} for all months.`;
   const rk=AUD?AUD.risk:null, FA=D.axes.inflation.fall10;
   const I=D.axes.inflation.horizons["12m"].total.means;
   const t=D.transitions_6m[c.z], stay=t[r*3+col];
@@ -531,11 +532,14 @@ function drawNow(){
 
 function drawFacts(){
   const F=D.facts;
-  const fmt=(r,v)=>v==null?"–":r.unit==="$/bbl"?"$"+v.toFixed(0):r.unit==="k/mo"?Math.round(v)+"k":(r.key==="unemp"?v.toFixed(1):v.toFixed(2))+"%";
-  document.querySelector("#facts tbody").innerHTML=F.rows.map(r=>`<tr><td>${r.label}${r.unit.includes("y/y")?' <span class="muted" style="font-size:11px">vs a year ago</span>':''}</td><td class="num muted">${fmt(r,r.ago6)}</td><td class="num"><strong>${fmt(r,r.now)}</strong></td></tr>`).join("");
+  const fmt=(r,v)=>v==null?"–":r.unit==="$/bbl"?"$"+v.toFixed(0):r.unit==="k/mo"?Math.round(v)+"k":(r.unit==="% y/y"||r.key==="unemp"?v.toFixed(1):v.toFixed(2))+"%";
+  const mon=m=>m?MONTHS[+m.slice(5)-1].slice(0,3)+" "+m.slice(0,4):"";
+  document.querySelector("#facts tbody").innerHTML=F.rows.map(r=>`<tr><td>${r.label}${r.unit.includes("y/y")?' <span class="muted" style="font-size:11px">vs a year ago</span>':''}</td><td class="num muted">${fmt(r,r.ago6)}</td><td class="num"><strong>${r.estimated?"≈":""}${fmt(r,r.now)}</strong>${r.estimated?"*":""}</td><td class="num muted small">${mon(r.asof)}</td></tr>`).join("");
+  const est=F.rows.filter(r=>r.estimated);
+  document.getElementById("estLine").textContent=est.length?`* No official figure. Prices for ${addM(est[0].asof,-12)} were never collected because of the government shutdown, so the Bureau of Labor Statistics published no 12-month rate for ${monthName(est[0].asof)}. This estimate fills the missing month with a straight line between the months either side.`:"";
   const e=F.early;
   const ev=(x,v)=>x.id==="ICSA"?Math.round(v/1000)+"k":v.toFixed(1);
-  document.getElementById("earlyLine").textContent=e.length?`Already in for ${monthName(e[0].month)}: `+e.map(x=>`${x.label} ${ev(x,x.value)} (was ${ev(x,x.prev)})`).join("; ")+". The full reading for that month comes once the inflation and jobs reports are out.":"";
+  document.getElementById("earlyLine").textContent=e.length?`Already in for ${monthName(e[0].month)}: `+e.map(x=>`${x.label} ${ev(x,x.value)} (was ${ev(x,x.prev)})`).join("; ")+". The full reading for that month comes once at least half of each hand's inputs are out, usually after the inflation report.":"";
 }
 
 /* ---------- dial ---------- */
