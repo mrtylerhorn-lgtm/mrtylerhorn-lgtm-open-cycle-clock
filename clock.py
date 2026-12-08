@@ -524,29 +524,40 @@ def sensitivity(data_dir, cfg, last):
 
 
 def headline_facts(data_dir, last):
+    """The plain numbers beside the reading. Each row shows its newest published month, which can be
+    later than the reading's month (jobs, oil, yields and rates come out before the reading is complete),
+    so the table never shows a stale figure as "latest"."""
     f = lambda sid: load_fred(data_dir, sid)
     yoy = lambda s: (s / s.shift(12) - 1) * 100
 
-    def pick(s, p):
+    def pick(s, p=None):
         s = s.dropna()
-        s = s[s.index <= p]
-        return (str(s.index[-1]), round(float(s.iloc[-1]), 2)) if len(s) else (None, None)
+        if p is not None:
+            s = s[s.index <= p]
+        return (s.index[-1], round(float(s.iloc[-1]), 2)) if len(s) else (None, None)
 
     rows = []
-    for key, label, ser, unit in [
-        ("cpi", "Consumer price inflation", yoy(f("CPIAUCSL")), "% y/y"),
-        ("core", "Core inflation (ex food & energy)", yoy(f("CPILFESL")), "% y/y"),
-        ("oil", "Crude oil (WTI)", f("WTISPLC"), "$/bbl"),
-        ("unemp", "Unemployment rate", f("UNRATE"), "%"),
-        ("jobs", "Jobs added, 3-month average", f("PAYEMS").diff().rolling(3).mean(), "k/mo"),
-        ("y10", "10-year Treasury yield", f("GS10"), "%"),
-        ("ffr", "Fed funds rate", f("FEDFUNDS"), "%"),
+    for key, label, sid, ser, unit in [
+        ("cpi", "Consumer price inflation", "CPIAUCSL", yoy(f("CPIAUCSL")), "% y/y"),
+        ("core", "Core inflation (ex food & energy)", "CPILFESL", yoy(f("CPILFESL")), "% y/y"),
+        ("oil", "Crude oil (WTI)", "WTISPLC", f("WTISPLC"), "$/bbl"),
+        ("unemp", "Unemployment rate", "UNRATE", f("UNRATE"), "%"),
+        ("jobs", "Jobs added, 3-month average", "PAYEMS", f("PAYEMS").diff().rolling(3).mean(), "k/mo"),
+        ("y10", "10-year Treasury yield", "GS10", f("GS10"), "%"),
+        ("ffr", "Fed funds rate", "FEDFUNDS", f("FEDFUNDS"), "%"),
     ]:
-        m_now, v_now = pick(ser, last)
-        _, v_6 = pick(ser, last - 6)
-        rows.append({"key": key, "label": label, "unit": unit, "now": v_now, "asof": m_now, "ago6": v_6})
-    oil = f("WTISPLC")
-    rows[2]["yoy"] = round(float((oil.get(last) / oil.get(last - 12) - 1) * 100), 1)
+        m_now, v_now = pick(ser)
+        _, v_6 = pick(ser, m_now - 6) if m_now is not None else (None, None)
+        row = {"key": key, "label": label, "unit": unit, "now": v_now,
+               "asof": str(m_now) if m_now is not None else None, "ago6": v_6}
+        # A 12-month change whose base month was never collected (Oct 2025 shutdown) is an estimate:
+        # the agency publishes no official figure for it.
+        if unit == "% y/y" and m_now is not None and str(m_now - 12) in FILLED.get(sid, []):
+            row["estimated"] = True
+        rows.append(row)
+    oil = f("WTISPLC").dropna()
+    om = oil.index[-1]
+    rows[2]["yoy"] = round(float((oil[om] / oil.get(om - 12) - 1) * 100), 1)
     early = []
     for sid, label in [("GACDFSA066MSFRBPHI", "Philly Fed factory activity"),
                        ("NOCDFSA066MSFRBPHI", "Philly Fed new orders"),
@@ -555,7 +566,7 @@ def headline_facts(data_dir, last):
         if s.index[-1] > last:
             early.append({"id": sid, "label": label, "month": str(s.index[-1]),
                           "value": round(float(s.iloc[-1]), 1), "prev": round(float(s.get(last)), 1)})
-    return {"rows": rows, "early": early}
+    return {"rows": rows, "early": early, "reading_month": str(last)}
 
 
 def renmac_checks(zone_by_month, pct_by_month):
