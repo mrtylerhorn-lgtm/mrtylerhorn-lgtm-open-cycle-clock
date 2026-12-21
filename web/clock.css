@@ -111,7 +111,9 @@ body .th-nav a{font-size:15px}
 .occ :is(#marketIntro,#driversIntro,#fresh){font:19px/1.48 var(--serif);margin:19px 0 24px}
 .occ .results,.occ .inputs{display:grid;grid-template-columns:minmax(0,1.95fr) minmax(0,1fr);gap:clamp(30px,5vw,76px)}
 .occ .resultHead b{color:var(--red)}
-.occ #episodes{margin:-8px 0 22px;border:0}
+.occ #marketIntro{text-wrap:pretty;max-width:87ch}
+.occ #marketScope{font-size:14px;color:var(--mut);margin:-13px 0 2px}
+.occ #episodes{margin:0 0 22px;border:0}
 .occ #episodes summary{font:500 14px var(--sans);padding:8px 0;color:var(--blue)}
 .occ #episodes summary:hover{color:var(--red)}
 .occ #episodes p{font-size:14px;color:var(--mut)}
@@ -133,6 +135,8 @@ body .th-nav a{font-size:15px}
 .occ .headStat{font-size:13px;margin-top:14px;font-weight:500}
 .occ #moves{display:grid;gap:2px;grid-template-columns:repeat(3,1fr);margin-top:20px}
 .occ #moves div{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:11px;padding:7px 1px;text-align:center;line-height:1.3;min-height:73px}
+.occ #moves .origin{box-shadow:inset 0 0 0 2px var(--blue)}
+.occ #moves small{font:11px var(--mono)}
 .occ #moves b{font:500 17px var(--mono)}
 .occ #movement,.occ #test{font-size:14px;margin-top:15px}
 .occ .note,.occ #prev{font-size:14px;color:var(--mut);margin:22px 0 12px;max-width:96ch}
@@ -243,9 +247,10 @@ body .th-nav a{font-size:15px}
  .occ .heading{margin-bottom:16px}
  .occ #dest{display:block}
  .occ #moves,.occ #movement{margin-top:14px}
- .occ .filters{gap:10px}
+ .occ #markets .filters{display:grid;grid-template-columns:1.22fr 1fr;gap:10px;max-width:410px}
+ .occ #match{grid-column:1/-1;justify-self:start;min-height:32px}
  .occ .filters label{flex-direction:column;align-items:start}
- .occ .filters select{font-size:15px;padding-inline:5px;max-width:44vw}
+ .occ .filters select{font-size:16px;padding-inline:5px;width:100%}
  .occ .stat,.occ .headStat{grid-template-columns:1.4fr 1fr 1fr 1fr;column-gap:2px}
  .occ .rangeRow{grid-template-columns:1fr;height:58px}
  .occ .whisker{height:30px}
@@ -257,12 +262,12 @@ body .th-nav a{font-size:15px}
 @media(max-width:405px){
  .occ #zones{height:286px}
  .occ #zones button{padding-block:5px}
- .occ .measureLabel span{display:none}
+ .occ .axisTitle .key svg,.occ .measureLabel span{display:none}
  .occ .measureLabel:first-letter{text-transform:uppercase}
 }
 @media(max-width:365px){
  .th-brand em{display:none}
- .occ #navigator #dateButton{min-width:135px}
+ .occ #navigator #dateButton{min-width:135px;font-size:13px;gap:7px}
  .occ #navigator #latest{padding:0 7px}
  .occ .brandline:before,.occ .rank i,.occ .key svg{display:none}
  .occ .topline{gap:4px}.occ .resources a{font-size:11px}.occ .topline .eyebrow{font-size:9px;gap:6px;letter-spacing:.02em}

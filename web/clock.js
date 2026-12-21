@@ -160,7 +160,7 @@ function draw(){
     if(n!==path.length-1)dots+=`<circle cx="${x}" cy="${y}" r="${n?3.2:4}" fill="${n?'var(--ink)':'var(--paper)'}" stroke="${n?'var(--paper)':'var(--ink)'}" stroke-width="1.25" opacity="${opacity}"/>`;
   });
   $('path').innerHTML=lines+dots+`<g transform="translate(${cx} ${cy})"><circle r="15" fill="var(--red)" opacity=".15"/><circle r="9" fill="var(--red)" stroke="var(--paper)" stroke-width="3"/></g>`;
-  $('trailLabel').textContent=first===index?'First month':(index-first)+'-month path';
+  $('trailLabel').textContent=first===index?'First month':month(series[first].m)+' → '+month(last.m);
   $$('#zones button').forEach(b=>{
     if(b.value===last.z)b.setAttribute('aria-current','true');else b.removeAttribute('aria-current');
     // Find an uncrowded corner for the label, giving the current point priority.
@@ -246,19 +246,24 @@ function reading(){
 }
 let marketKey;
 function markets(){
-  $('match').hidden=chosen===series[index].z;
+  const selected=series[index],cutoff=keyOf(D.returns_through)-horizon-1;
+  $('match').hidden=chosen===selected.z;
+  $('match').textContent='Use '+label(selected.z)+' from '+month(selected.m);
+  const start=sample==='all'?'1973':sample;
+  // A historical selection changes the zone, not the comparison's date range.
+  const context=selected.m.slice(0,4)<start?' The selected reading predates this sample.':
+    keyOf(selected.m)<cutoff?' The sample includes months after the selected '+month(selected.m)+' reading.':'';
+  $('marketScope').textContent='Eligible readings from Jan '+start+' to '+month(D.returns_through,false,-horizon-1)+'. Stock returns through '+month(D.returns_through)+'.'+context;
   const key=[horizon,sample,chosen].join('/');
   if(key===marketKey)return;
   marketKey=key;
   active('horizons',horizon);$('comparison').value=chosen;$('sample').value=sample;
   const table=D.outcomes[sample][horizon],one=table[chosen],row=table['row'+chosen[0]],base=table.all;
   const groups=[one,row,base],names=[label(chosen),'Same row','All months'];
-  const start=sample==='all'?'1973':sample;
   const low=Math.min(0,...groups.map(g=>g.p10)),high=Math.max(0,...groups.map(g=>g.p90));
   const pos=n=>18+64*(n-low)/Math.max(high-low,.01);
   // Group only eligible readings. A trailing episode stops at the last
   // reading with a complete return window, even if the zone persists.
-  const cutoff=keyOf(D.returns_through)-horizon-1;
   const stretches=[];
   series.forEach((p,i)=>{
     if(p.m.slice(0,4)<start||p.z!==chosen||keyOf(p.m)>cutoff)return;
@@ -266,26 +271,31 @@ function markets(){
     if(last&&last.to===i-1)last.to=i;
     else stretches.push({from:i,to:i});
   });
-  $('episodeCount').textContent=`Explore ${one.spells} matching ${one.spells===1?'stretch':'stretches'}`;
-  $('sampleDates').textContent=`Select a period to visit its first month. Only readings through ${month(D.returns_through,true,-horizon-1)} have complete ${horizon}-month returns. The comparison uses the whole selected sample, including dates after any earlier reading you visit.`;
+  $('episodeCount').textContent=`Explore ${one.n} matching months in ${one.spells} ${one.spells===1?'stretch':'stretches'}`;
+  $('sampleDates').textContent='Select a stretch to visit its first reading. Return windows for consecutive months overlap.';
   $('periods').innerHTML=stretches.reverse().map(({from,to})=>{
     const caption=month(series[from].m)+(to===from?'':' – '+month(series[to].m));
     return `<button value="${from}">${caption}</button>`;
   }).join('');
-  $('marketIntro').textContent=`The median ${horizon}-month return after ${axis(chosen)} was ${pct(one.median)}, compared with ${pct(base.median)} across all months. The sample includes ${one.n} matching months since ${start}.`+(one.spells<10?' A few episodes can dominate this sample.':'');
+  const caution=one.spells<10?` These results cover just ${one.n} matching months across ${one.spells} ${one.spells===1?'stretch':'stretches'}.`:'';
+  $('marketIntro').textContent=`The median ${horizon}-month U.S. stock return after ${axis(chosen)} was ${pct(one.median)}, compared with ${pct(base.median)} across all months.`+caution;
   $('returnTitle').textContent=horizon+'-month U.S. stock returns';
   $('ranges').innerHTML=groups.map((g,i)=>`<div class="rangeRow" style="color:var(--${['red','blue','ink'][i]})"><span>${names[i]}</span>
     <div class="whisker" style="--zero:${pos(0)}%">${g.n?`<div class="spread" style="left:${pos(g.p10)}%;width:${pos(g.p90)-pos(g.p10)}%"><span>${pct(g.p10)}</span><span>${pct(g.p90)}</span></div><b style="left:${pos(g.median)}%"></b>`:'No results'}</div></div>`).join('');
   $('stats').innerHTML=`<div class="headStat" role="row"><span role="columnheader"></span>${names.map(n=>`<span role="columnheader">${n}</span>`).join('')}</div>`+
     [['Median return','median'],['Mean return','mean'],['Positive return','positive'],['Beat T-bills','beatCash'],['10%+ decline','drawdown'],['Months','n']].map(([title,k],j)=>
       `<div class="stat" role="row"><span role="rowheader">${title}</span>${groups.map(g=>`<span role="cell">${k==='n'?g.n:pct(g[k],1,j<2)}</span>`).join('')}</div>`).join('');
+  $('moveTitle').textContent='Clock after '+horizon+' months';
   const max=Math.max(1,...Object.values(one.next));
   $('moves').innerHTML=zones.map(z=>{
     const count=one.next[z], intensity=Math.round(count/max*34+3);
-    return `<div style="background:color-mix(in srgb,var(--blue) ${intensity}%,var(--paper))" title="${count} of ${one.nextN} months"><b>${one.nextN?pct(100*count/one.nextN,0,false):'—'}</b><span>${label(z)}</span></div>`;
+    return `<div ${z===chosen?'class="origin"':''} style="background:color-mix(in srgb,var(--blue) ${intensity}%,var(--paper))"><b>${one.nextN?pct(100*count/one.nextN,0,false):'—'}</b><span>${label(z)}</span><small>${count} of ${one.nextN}</small></div>`;
   }).join('');
-  $('movement').textContent=`The clock was in the same zone ${horizon} months later in ${one.next[chosen]} of ${one.nextN} cases. Each square shows the share ending in that zone.`;
-  $('marketNote').textContent=`“Same row” includes all three growth zones with ${pressure[chosen[0]]} inflation pressure. Returns through ${month(D.returns_through,true)}. We allow one month for publication before measuring returns. A 10% decline is measured from a peak using month-end values. Windows overlap, and historical results do not predict future returns.`;
+  const extra=one.nextN-one.n;
+  const difference=extra>0?` This includes ${extra} newer ${extra===1?'reading':'readings'} still awaiting complete stock returns.`:
+    extra<0?' Some stock returns are available before the next clock reading.':'';
+  $('movement').textContent=`Of ${one.nextN} ${label(chosen)} readings through ${month(D.latest_month,false,-horizon)}, ${one.next[chosen]||'none'} had the same zone ${horizon} months later.`+difference;
+  $('marketNote').textContent=`“Same row” groups all three zones with ${pressure[chosen[0]]} inflation pressure. We skip one month after each reading to allow for publication, then measure returns. A 10% decline is measured from a peak using month-end values. Return windows overlap and historical results do not predict future returns.`;
 }
 const definitions={
   annual:['%','Change from a year earlier.'], homes:['%','Change in the three-month average from a year earlier.'],
