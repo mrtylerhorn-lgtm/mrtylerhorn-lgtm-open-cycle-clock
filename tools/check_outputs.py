@@ -94,14 +94,41 @@ def validate_history(clock, audit, inputs):
                   f"invalid switch for {sid} at {m}")
 
 
+def validate_monthly_totals(table, sample):
+    """Check row and overall rates against their component groups.
+
+    Values are stored to 0.01 percentage points. Compound the upper and lower
+    rounding bounds separately since annualized gross returns combine
+    geometrically, while monthly averages and positive shares combine linearly.
+    """
+    for key in ("all", "row0", "row1", "row2"):
+        total = table[key]
+        if not total["n"]:
+            continue
+        parts = [table[f"row{i}" if key == "all" else f"{key[-1]}{i}"] for i in range(3)]
+        weights = [(p, p["n"] / total["n"]) for p in parts if p["n"]]
+        for field in ("mean", "positive"):
+            expected = sum(part[field] * w for part, w in weights)
+            check(abs(expected - total[field]) < .01001, f"wrong monthly {field} for {sample}/{key}")
+        bounds = []
+        for error in (-.00501, .00501):
+            gross = math.prod(max(0., 1 + (part["annualized"] + error) / 100) ** w
+                              for part, w in weights)
+            bounds.append(100 * (gross - 1) + error)
+        check(bounds[0] <= total["annualized"] <= bounds[1],
+              f"wrong annualized return for {sample}/{key}")
+
+
 def validate_outcomes(clock):
     # Independent calendar counts. Returns end at t+h+1, transitions at t+h.
     market_end = month(clock["returns_through"])
+    check(set(clock["monthly"]) == {"all", "2000"}, "wrong monthly samples")
     for sample, first in (("all", "1973-01"), ("2000", "2000-01")):
         points = [p for p in clock["series"] if p["m"] >= first]
-        for h in (3, 6, 12):
-            table = clock["outcomes"][sample][str(h)]
-            for key in CELLS | {"all", "row0", "row1", "row2"}:
+        for h in (1, 3, 6, 12):
+            table = clock["monthly"][sample] if h == 1 else clock["outcomes"][sample][str(h)]
+            check(set(table) == CELLS | {"all", "row0", "row1", "row2"}, f"wrong groups for {sample}/{h}m")
+            for key in table:
                 stats = table[key]
                 prefix = "" if key == "all" else key.removeprefix("row")
                 group = f"{sample}/{h}m/{key}"
@@ -110,20 +137,33 @@ def validate_outcomes(clock):
                 n = len(eligible)
                 spells = sum(i == 0 or eligible[i - 1] + 1 != v for i, v in enumerate(eligible))
                 check((stats["n"], stats["spells"]) == (n, spells), f"wrong sample for {group}")
-                counts = Counter(points[i+h]["z"] for i in indices if i+h < len(points))
-                check(stats["nextN"] == sum(counts.values()) and
-                      stats["next"] == {k: counts[k] for k in CELLS}, f"wrong transitions for {group}")
-                returns = [stats[k] for k in ("p10", "median", "p90", "mean")]
-                shares = [stats[k] for k in ("positive", "beatCash", "drawdown")]
+                if h == 1:
+                    check(set(stats) == {"n", "spells", "mean", "annualized", "positive"},
+                          f"wrong monthly fields for {group}")
+                    returns = [stats["mean"], stats["annualized"]]
+                    shares = [stats["positive"]]
+                else:
+                    counts = Counter(points[i+h]["z"] for i in indices if i+h < len(points))
+                    check(stats["nextN"] == sum(counts.values()) and
+                          stats["next"] == {k: counts[k] for k in CELLS}, f"wrong transitions for {group}")
+                    returns = [stats[k] for k in ("p10", "median", "p90", "mean")]
+                    shares = [stats[k] for k in ("positive", "beatCash", "drawdown")]
                 if not n:
                     check(all(x is None for x in returns + shares), f"empty group has results for {group}")
                     continue
                 check(all(number(x) and x >= -100 for x in returns)
-                      and returns[0] <= returns[1] <= returns[2], f"bad distribution for {group}")
+                      and (h == 1 or returns[0] <= returns[1] <= returns[2]), f"bad distribution for {group}")
+                if h == 1:
+                    # Even after rounding, geometric monthly growth cannot
+                    # exceed the arithmetic mean of the same monthly returns.
+                    gross = max(0., 1 + (stats["annualized"] - .00501) / 100)
+                    check(100 * (gross ** (1/12) - 1) <= stats["mean"] + .00501,
+                          f"annualized rate exceeds monthly mean bound for {group}")
                 for share in shares:
                     percentile(share)
                     check(abs(round(share * n / 100) * 100 / n - share) <= .00501,
                           f"share inconsistent with denominator for {group}")
+        validate_monthly_totals(clock["monthly"][sample], sample)
 
 
 def main(previous, path):

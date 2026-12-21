@@ -286,3 +286,47 @@ body .th-nav a{font-size:15px}
  .occ{width:100%}
  .occ #instrument,.occ .inputs,.occ .results{break-inside:avoid}
 }
+
+/* The same nine zones can display returns or the reading's monthly path. */
+.occ .dialMode{margin:0 0 14px}
+.occ #dialSample{height:36px;background:var(--paper);border:1px solid var(--line);padding:0 8px;font-size:13px}
+.occ #gridTitle{font:600 clamp(17px,1.48vw,22px)/1.2 var(--serif);margin-bottom:12px}
+.occ #gridBase,.occ #pathHint{color:var(--mut);font-size:13px;font-weight:500}
+.occ #dial[data-view=returns] #path{display:none}
+.occ #dial[data-view=returns] #zones{height:clamp(306px,25vw,350px)}
+.occ #dial[data-view=returns] #zones button{background:var(--shade);color:var(--ink);justify-content:center;align-items:center;flex-direction:column;gap:5px;padding:3px;text-align:center}
+.occ #dial[data-view=returns] #zones button[aria-current]{box-shadow:inset 0 0 0 2.5px var(--red)}
+.occ #dial[data-view=returns] #zones button[aria-current]:after{content:"";position:absolute;right:9px;top:9px;border-radius:50%;background:var(--red);width:8px;height:8px}
+.occ #dial[data-view=returns] #zones button:is(:hover,:focus-visible){box-shadow:inset 0 0 0 2px var(--ink)}
+.occ #dial[data-view=returns] #zones span{text-shadow:none}
+.occ #zones b{font:500 clamp(21px,1.95vw,28px)/1.2 var(--mono);letter-spacing:-.035em}
+.occ #zones small{font:400 12px var(--sans)}
+.occ #zoneReturn{display:block;text-align:left;grid-column:1/-1;border-block:1px solid var(--line);width:100%;padding:11px 0 13px;margin-top:16px;line-height:1.6}
+.occ #zoneReturn b{font:500 21px var(--mono);color:var(--blue)}
+.occ #zoneReturn:hover b{color:var(--red)}
+.occ #zoneReturn strong{font:600 clamp(16px,1.4vw,18px)/1.2 var(--serif)}
+.occ #zoneReturn b{flex-shrink:0;white-space:nowrap}
+.occ #zoneReturn small{display:block;color:var(--mut);font-size:12px;font-weight:400}
+.occ #zoneReturn+#sensitivity{margin-top:0;border-top:0}
+.occ #oneMonth{border:0}
+.occ #oneMonth summary{font:500 14px var(--sans);padding:8px 0;color:var(--blue)}
+.occ #oneMonth p{max-width:80ch;font-size:14px;color:var(--mut);margin-bottom:10px}
+@media(max-width:850px){
+ .occ #zoneReturn{grid-row:5}
+}
+@media(max-width:600px){
+ .occ .dialMode,.occ #gridTitle{margin-left:calc(-1 * var(--gutter))}
+ .occ #gridTitle{font-size:clamp(15px,4.6vw,20px);text-wrap:balance}
+ .occ #dial[data-view=returns] #zones button{font-size:clamp(11px,3.1vw,14px);padding:1px;gap:4px}
+ .occ #dial[data-view=returns] #zones button[aria-current]:after{right:6px;top:6px;width:6px;height:6px}
+ .occ #dial[data-view=returns] #zones span{min-height:2.35em;display:grid;align-items:end;max-width:100%}
+ .occ #gridBase{font-size:12px}
+ .occ #zones b{font-size:clamp(17px,4.8vw,22px)}
+ .occ #zones small{font-size:11px}
+}
+@media(max-width:365px){
+ .occ #gridBase,.occ #dial[data-view=returns] #zones button{font-size:10px}
+ .occ #zones b{font-size:16px}
+ .occ #zones small{font-size:10px}
+}
+

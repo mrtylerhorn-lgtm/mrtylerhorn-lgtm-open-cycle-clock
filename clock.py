@@ -146,7 +146,7 @@ def save(path, obj):
 
 
 def run(directory="data", output="output/clock.json"):
-    from outcomes import compute
+    from outcomes import compute, compute_monthly
 
     today = datetime.now(timezone.utc).date()
     until = pd.Period(today, "M") - 1
@@ -173,7 +173,8 @@ def run(directory="data", output="output/clock.json"):
     out = dict(model=MODEL, generated=today.isoformat(), latest_month=str(last),
                returns_through=str(market.index[-1]), current=series[-1], zones=ZONES,
                inputs={"growth": inputs[:SPLIT], "inflation": inputs[SPLIT:]},
-               outcomes=compute(market, cells), series=series)
+               outcomes=compute(market, cells), monthly=compute_monthly(market, cells),
+               series=series)
     save(output, out)
     print("Market Cycle Clock", series[-1], len(series), "months")
     return out
