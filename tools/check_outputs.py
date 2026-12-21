@@ -88,7 +88,9 @@ def validate_history(clock, audit, inputs):
             check(sid in inputs and sid not in seen, f"unknown or repeated switch at {m}")
             seen.add(sid)
             j = list(inputs).index(sid)
-            check(ranks[j] is not None and percentile(alternative) != percentile(p["x" if j < 9 else "y"]),
+            window = series[max(0, index - 2):index + 1]
+            check(any(row["r"][j] is not None for row in window)
+                  and percentile(alternative) != percentile(p["x" if j < 9 else "y"]),
                   f"invalid switch for {sid} at {m}")
 
 

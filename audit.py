@@ -19,6 +19,9 @@ def omissions(scores, points):
         base = c.average(block, is_growth, minimum)
         trial = pd.DataFrame({sid: c.average(block.drop(columns=sid), is_growth, minimum - 1)
                               for sid in block.columns})
+        # A lagged release can contribute to the smoothed reading through
+        # either of the earlier months even if its newest value is absent.
+        used = block.notna().rolling(3).sum().gt(0)
         for month in points.index:
             past = base.loc[:month - 1].dropna().to_numpy(copy=True)
             past.sort()
@@ -26,9 +29,10 @@ def omissions(scores, points):
             left, right = np.searchsorted(past, v), np.searchsorted(past, v, side="right")
             ranks = (left + right) * 50. / len(past)
             for sid, alt in zip(block.columns, ranks):
-                if pd.isna(block.at[month, sid]) or pd.isna(trial.at[month, sid]):
-                    # Missing in the focal monthly cross-section. No test.
+                if not used.at[month, sid]:
                     continue
+                if not np.isfinite(trial.at[month, sid]):
+                    raise ValueError(f"Could not test {sid} at {month}")
                 if c.band(round(alt, 4)) != c.band(points.at[month, axis]):
                     shifted[str(month)].append([sid, round(float(alt), 4)])
     return shifted

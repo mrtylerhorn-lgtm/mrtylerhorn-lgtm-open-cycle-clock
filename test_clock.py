@@ -11,6 +11,7 @@ import numpy as np
 import pandas as pd
 
 import clock
+from audit import omissions
 
 
 DATA = Path(__file__).resolve().parent / "data"
@@ -24,6 +25,17 @@ def observations(sid, dates, values):
 
 
 class ClockTests(unittest.TestCase):
+    def test_sensitivity_includes_earlier_months_in_the_window(self):
+        months = pd.period_range("1964-01", "1973-01", freq="M")
+        scores = pd.DataFrame(50., index=months, columns=[s[0] for s in clock.SPECS])
+        # The January sales observation is unavailable. December still matters.
+        scores.loc["1972-12", "CMRMTSPL"] = 83.
+        scores.loc["1973-01", "CMRMTSPL"] = np.nan
+        points = clock.positions(scores)
+        self.assertGreater(points.loc["1973-01", "x"], 95.)
+        alt = dict(omissions(scores, points)["1973-01"])
+        self.assertAlmostEqual(alt["CMRMTSPL"], 50 * 105 / 106, places=4)
+
     def test_ranks_ignore_missing_values_and_share_ties(self):
         values = pd.Series([3, np.nan, 1, 1, np.nan, 2, 4, 0])
         expected = [np.nan, np.nan, np.nan, 25, np.nan, 66.6667, 100, 0]

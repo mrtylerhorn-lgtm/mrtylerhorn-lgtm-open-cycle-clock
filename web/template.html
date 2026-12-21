@@ -46,18 +46,23 @@
   <div id="announce" role="status" class="sr"></div>
 </section>
 <section id="timeline" aria-label="Navigate the cycle history">
-  <div class="between">
-    <div class="row legends"><button id="play" aria-label="Play monthly history" title="Play monthly history"></button><span id="trackDate"></span>
-      <span class="legend blue">Growth</span><span class="legend red">Inflation pressure</span><span class="legend shade">U.S. recession</span>
+  <div class="between timelineHead">
+    <div class="row moment"><button id="play" aria-label="Play monthly history" title="Play monthly history"></button>
+      <span class="momentText"><span id="trackDate"></span><strong id="trackZone"></strong></span>
     </div>
     <div class="segments" id="spans" role="group" aria-label="Timeline length"><button value="5">5Y</button><button value="10">10Y</button><button value="0">All</button></div>
+    <div class="row legends">
+      <span class="legend blue">Growth <b id="growthRank"></b></span>
+      <span class="legend red"><span class="measureLabel"><span>Inflation </span>pressure</span> <b id="pressureRank"></b></span>
+      <span class="legend shade">Recession</span>
+    </div>
   </div>
   <div id="scrollChart">
     <svg id="history" aria-hidden="true"></svg>
-    <input id="scrub" aria-label="Explore monthly history" type="range" min="0" value="0">
-    <output id="tip" for="scrub" hidden></output>
+    <input id="scrub" aria-label="Explore monthly history" aria-describedby="scrubHelp" type="range" min="0" value="0">
+    <output id="tip" for="scrub" aria-hidden="true" hidden></output>
   </div>
-  <div class="between chartNote"><span>Drag the chart or use the arrow keys to move through time.</span><span id="windowText"></span></div>
+  <div class="between chartNote"><span id="scrubHelp">Drag or use arrow keys to compare percentiles.</span><span id="windowText"></span></div>
 </section>
 <section id="markets" tabindex="-1">
   <div class="eyebrow">01 &nbsp;/&nbsp; Market history</div>
@@ -70,6 +75,11 @@
     <button class="link" id="match">Use reading</button>
   </div>
   <p id="marketIntro" aria-live="polite"></p>
+  <details id="episodes">
+    <summary id="episodeCount"></summary>
+    <p id="sampleDates"></p>
+    <div id="periods"></div>
+  </details>
   <div class="results">
     <div>
       <div class="between resultHead"><h3 id="returnTitle">U.S. stock returns</h3><span class="key">10th–90th percentile <b>◆</b> Median</span></div>
@@ -93,7 +103,7 @@
     <div><h3>Growth</h3><div id="growth"></div></div>
     <div><h3>Inflation pressure</h3><div id="inflation"></div><div id="test"></div></div>
   </div>
-  <p class="note">“pp” means percentage points. Ranks compare each input with its own earlier readings. Lower unemployment and fewer claims count as stronger growth. A dash means the input was left out. Select an indicator for its definition and source.</p>
+  <p class="note">“pp” means percentage points. Ranks compare each input with its own earlier readings. Lower unemployment and fewer claims count as stronger growth. A dash marks a missing value for that month. Select an indicator to see its recent values, definition and source.</p>
   <button id="export" class="link">↓ Download clock history (CSV)</button>
 </section>
 <section id="method">
@@ -105,7 +115,7 @@
     <p>Growth measures the strength of activity. Inflation pressure combines changes in annual consumer, producer and wage inflation over six months with the annual change in crude prices. A high score can persist as some prices fall.</p>
     <p>Each input needs 36 earlier observations. Its rank is the share below it, counting ties as half. Each has one vote, except the two Philadelphia Fed survey questions, which each get half. We average the available votes on each axis, smooth over three months, then rank that average against earlier averages. The lines between zones fall at one third and two thirds. The names are shorthand for relative positions.</p>
     <p>Each month needs six of nine growth inputs and three of five inflation inputs. Before 1973 the growth minimum was five to establish a baseline. We require 60 earlier averages per axis. Sales and income use the prior month to allow for publication delays. Claims require every week ending in the month. Gaps stay blank. A zone can change when reports arrive or get revised.</p>
-    <p>The sensitivity check removes each available indicator in turn from the selected three-month window, keeping the comparison history fixed. It tests dependence on one input at a time.</p>
+    <p>The sensitivity check removes each indicator used anywhere in the three-month window, one at a time. The comparison history stays fixed. A delayed indicator can still matter through its earlier values. The clock assigns zones before rounding the displayed percentiles.</p>
   </details>
   <details><summary>How to interpret the market results</summary>
     <p>We use the <a href="https://mba.tuck.dartmouth.edu/pages/faculty/ken.french/Data_Library/f-f_factors.html">Kenneth R. French Data Library</a> value-weighted U.S. stock market, including dividends. We add the one-month Treasury bill return to the market excess return, then compound each series separately. Returns are nominal and cumulative for the period selected.</p>

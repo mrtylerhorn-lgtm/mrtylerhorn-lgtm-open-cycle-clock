@@ -51,6 +51,7 @@ body .th-nav a{font-size:15px}
 .occ #matrix{position:relative;margin:12px 0 37px;isolation:isolate}
 .occ #zones{display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);height:clamp(290px,24vw,346px);background:var(--line);gap:1px;border:1px solid var(--line)}
 .occ #zones button{--tint:var(--soft);--color:var(--ink);background:var(--tint);position:relative;display:flex;align-items:start;padding:13px 15px;text-align:left;color:var(--ink);font:500 14px/1.17 var(--sans)}
+.occ #zones button span{position:relative;z-index:1;text-shadow:1px 0 var(--tint),-1px 0 var(--tint),0 1px var(--tint),0 -1px var(--tint)}
 .occ #zones .band2{--tint:var(--warm);--color:var(--red)}
 .occ #zones .band0{--tint:var(--cool);--color:var(--blue)}
 .occ #zones button[aria-current]{background:color-mix(in srgb,var(--color) 8%,var(--tint));box-shadow:inset 0 0 0 2px var(--color);color:var(--color);font-weight:700}
@@ -77,9 +78,13 @@ body .th-nav a{font-size:15px}
 .occ #sensitivity{padding-top:14px;margin-top:17px;border-top:1px solid var(--line);font-size:14px;color:var(--mut);line-height:1.5}
 .occ #sensitivity b{color:var(--ink);font-weight:600}
 .occ #timeline{border-block:1px solid var(--line);padding:16px 0 18px}
-.occ .legends{gap:19px}
+.occ #timeline .legends{gap:16px;order:1}
+.occ #spans{order:2}
+.occ .momentText{display:flex;gap:9px;align-items:center}
+.occ #trackZone{font:500 14px var(--sans)}
+.occ .legend b{font:500 12px var(--mono)}
 .occ #trackDate{font:500 13px var(--mono);min-width:70px}
-.occ .legend{gap:7px;font-size:13px;white-space:nowrap}
+.occ #timeline .legend{gap:5px;font-size:13px;white-space:nowrap}
 .occ .legend:before{content:"";display:block;width:19px;border-top:2px solid var(--blue)}
 .occ .legend.red:before{border-color:var(--red)}
 .occ .shade:before{border:0;background:var(--line);height:12px;width:12px}
@@ -90,8 +95,10 @@ body .th-nav a{font-size:15px}
 .occ #play{display:grid;place-items:center;width:36px;height:36px;border:1px solid var(--axis);border-radius:50%;padding:0}
 .occ #play:before{content:"";border:6px solid transparent;border-left:9px solid currentColor;margin-right:-8px}
 .occ #play.playing:before{border:0;border-inline:3px solid currentColor;height:11px;width:4px;margin:0}
-.occ #scrollChart{position:relative;height:130px;margin:14px 0 8px;cursor:crosshair}
+.occ #scrollChart{position:relative;height:130px;margin:14px 0 8px 32px;cursor:crosshair}
 .occ #scrub{appearance:none;-webkit-appearance:none;position:absolute;inset:0 0 0 0;margin:0;width:100%;height:100%;cursor:crosshair;opacity:0;touch-action:pan-y}
+.occ #scrub::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:22px;border:none}
+.occ #scrub::-moz-range-thumb{width:18px;height:22px;border:none}
 .occ #scrollChart:has(:focus-visible){outline:2px solid var(--blue);outline-offset:3px}
 .occ #tip{pointer-events:none;position:absolute;top:-4px;transform:translateX(-50%);padding:6px 10px;font:12px/1.6 var(--mono);background:var(--paper);border:1px solid var(--axis);white-space:nowrap;box-shadow:0 2px 6px #0001}
 .occ #tip strong{display:block;font-weight:500}
@@ -104,6 +111,13 @@ body .th-nav a{font-size:15px}
 .occ :is(#marketIntro,#driversIntro,#fresh){font:19px/1.48 var(--serif);margin:19px 0 24px}
 .occ .results,.occ .inputs{display:grid;grid-template-columns:minmax(0,1.95fr) minmax(0,1fr);gap:clamp(30px,5vw,76px)}
 .occ .resultHead b{color:var(--red)}
+.occ #episodes{margin:-8px 0 22px;border:0}
+.occ #episodes summary{font:500 14px var(--sans);padding:8px 0;color:var(--blue)}
+.occ #episodes summary:hover{color:var(--red)}
+.occ #episodes p{font-size:14px;color:var(--mut)}
+.occ #periods{display:grid;gap:6px;grid-template-columns:repeat(auto-fill,minmax(191px,1fr))}
+.occ #periods button{font:13px var(--mono);padding:11px 8px;border:1px solid var(--line);text-align:left}
+.occ #periods button:hover{color:var(--red);background:var(--soft)}
 .occ #ranges{margin-top:24px}
 .occ .rangeRow{display:grid;grid-template-columns:26% 1fr;align-items:center;height:43px;font:500 14px var(--sans)}
 .occ .whisker{position:relative;height:100%;background:linear-gradient(to right,transparent var(--zero),var(--axis) var(--zero),var(--axis) calc(var(--zero) + 1px),transparent calc(var(--zero) + 1px))}
@@ -134,6 +148,10 @@ body .th-nav a{font-size:15px}
 .occ .inputs summary,.occ .colHead{display:grid;grid-template-columns:14px 1fr 74px 76px 22%;gap:6px;font:13px var(--mono);text-align:right;padding:11px 0}
 .occ .colHead{color:var(--mut);border-bottom:1px solid var(--line);font:12px var(--sans)}
 .occ .inputs summary span:first-child,.occ .colHead span:nth-child(2){font:500 14px var(--sans);text-align:left}
+.occ .inputs table{width:calc(100% - 20px);margin:0 0 15px 20px;text-align:right;font:13px var(--mono);border-collapse:collapse}
+.occ .inputs :is(th,td){padding:6px 5px;font-weight:400;border-bottom:1px solid var(--line)}
+.occ .inputs th:first-child{text-align:left}
+.occ .inputs thead th{font:500 12px var(--sans);color:var(--mut)}
 .occ .inputs details p{font-size:13px;margin-left:20px;color:var(--mut)}
 .occ .rank{display:flex;gap:6px;align-items:center;justify-content:end}
 .occ .rank i{height:4px;flex:1;background:var(--line);position:relative}
@@ -163,6 +181,12 @@ body .th-nav a{font-size:15px}
  .occ .rangeRow{font-size:12px}
  .occ .resultHead{align-items:start;flex-direction:column;gap:6px}
  .occ .stat span:is(:first-child,:not(:first-child)),.occ .headStat{font-size:12px}
+}
+@media(max-width:975px){
+ .occ .timelineHead{flex-wrap:wrap}
+ .occ #spans{order:1}
+ .occ #timeline .legends{order:2;width:100%;justify-content:start;flex-wrap:wrap;gap:12px}
+ .occ .momentText{display:grid;gap:3px}
 }
 @media(max-width:840px){
  .occ #instrument{grid-template-columns:1fr;gap:24px}
@@ -206,22 +230,15 @@ body .th-nav a{font-size:15px}
  .occ #zoneName{font-size:34px}
  .occ #observation{min-height:0}
  .occ #rulers{margin-top:14px}
- .occ .legend{font-size:12px}
- .occ .legends{gap:12px}
+ .occ #timeline .legend{font-size:12px;gap:4px}
+ .occ .legend b{font-size:11px}
  .occ .segments button{padding:0 10px}
- .occ #timeline .between:first-child{flex-wrap:wrap}
- .occ #timeline .legends{display:contents}
- .occ #spans{order:1}
- .occ #play{order:0}
- .occ .legend{order:2}
- .occ .legend:before{width:12px}
+ .occ .legend:before{width:11px}
  .occ .chartNote,.occ .axisFoot span{font-size:11px}
- .occ #timeline .between:first-child{justify-content:start;gap:12px}
- .occ #spans{margin-left:auto}
- .occ #trackDate{margin-right:calc(100% - 275px)}
+ .occ .moment{gap:8px}
+ .occ #trackZone{font-size:13px}
  .occ .shade{display:flex}
  .occ .shade:before{width:8px;height:8px}
- .occ #timeline .between .legend{gap:5px}
  .occ #markets,.occ #drivers,.occ #method{padding:30px 0}
  .occ .heading{margin-bottom:16px}
  .occ #dest{display:block}
@@ -237,6 +254,12 @@ body .th-nav a{font-size:15px}
  .occ .feed{grid-template-columns:1.2fr 1fr 1fr .7fr;font-size:11px;overflow-wrap:anywhere}
  .occ #drivers .heading{align-items:start;flex-direction:column;gap:8px}
 }
+@media(max-width:405px){
+ .occ #zones{height:286px}
+ .occ #zones button{padding-block:5px}
+ .occ .measureLabel span{display:none}
+ .occ .measureLabel:first-letter{text-transform:uppercase}
+}
 @media(max-width:365px){
  .th-brand em{display:none}
  .occ #navigator #dateButton{min-width:135px}
@@ -249,6 +272,9 @@ body .th-nav a{font-size:15px}
  .occ .axisFoot span{font-size:10px}
  .occ #zones button{font-size:10px}
  .occ #timeline .between:first-child{gap:7px}
+ .occ #spans button{padding:0 8px}
+ .occ .legend:before{width:8px}
+ .occ #timeline .legends{gap:8px}
 }
 @media print{
  .th-h,.th-f,.occ button.link,.occ #play,.occ #before,.occ #after,.occ #latest,.occ #scrub{display:none}

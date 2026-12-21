@@ -5,10 +5,16 @@ const $ = id=>document.getElementById(id), $$ = sel=>Array.from(document.querySe
 const specs = [...D.inputs.growth,...D.inputs.inflation], byId = Object.fromEntries(specs.map(x=>[x.id,x]));
 const mNames='January February March April May June July August September October November December'.split(' ');
 const dateOf=(m,shift=0)=>{const [y,n]=m.split('-').map(Number);return new Date(Date.UTC(y,n-1+shift,1))};
-const month=(m,full=false,shift=0)=>dateOf(m,shift).toLocaleString('en-US',{month:full?'long':'short',year:'numeric',timeZone:'UTC'});
+// Reuse formatters while the reader drags through many months.
+const monthFormats=['short','long'].map(month=>new Intl.DateTimeFormat('en-US',{month,year:'numeric',timeZone:'UTC'}));
+const month=(m,full=false,shift=0)=>monthFormats[+full].format(dateOf(m,shift));
 const date=s=>s?new Date(s+'T00:00:00Z').toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric',timeZone:'UTC'}):'Unknown';
-const ord=v=>{let n=Math.round(v); return n+([11,12,13].includes(n%100)?'th':({1:'st',2:'nd',3:'rd'}[n%10]||'th'))};
-const fmt=(n,d=1,s=true)=>n==null?'—':(n<0?'−':n>0&&s?'+':'')+Math.abs(n).toFixed(d);
+const ord=v=>{let n=Math.round(v); if(n===0)return '<1st'; return n+([11,12,13].includes(n%100)?'th':({1:'st',2:'nd',3:'rd'}[n%10]||'th'))};
+const fmt=(n,d=1,s=true)=>{
+  if(n==null)return '—';
+  const value=Math.abs(n).toFixed(d);
+  return (+value===0?'':n<0?'−':s?'+':'')+value;
+};
 const pct=(n,d=1,s=true)=>n==null?'—':fmt(n,d,s)+'%';
 const label=z=>D.zones[z].name;
 const zones=['20','21','22','10','11','12','00','01','02'];
@@ -17,7 +23,27 @@ const axis=(z)=>growth[z[1]]+' growth and '+pressure[z[0]]+' inflation pressure'
 const q=new URLSearchParams(location.search);
 let index=series.findIndex(x=>x.m===q.get('month'));
 if(index<0) index=end;
-let span=10, hi=end, lo=0, timer, horizon=12, sample='all', chosen=series[index].z;
+const option=(key,allowed,fallback)=>allowed.includes(q.get(key))?q.get(key):fallback;
+let span=+option('span',['0','5','10'],'10'),hi=end,lo=0,timer;
+let horizon=+option('months',['3','6','12'],'12'),sample=option('sample',['2000'],'all');
+let chosen=option('zone',zones,series[index].z);
+const periodWindow=()=>series.slice(Math.max(0,index-2),index+1);
+function testCount(){
+  const rows=periodWindow();
+  return specs.filter((_,i)=>rows.some(p=>p.r[i]!=null)).length;
+}
+const keyOf=m=>+m.slice(0,4)*12 + +m.slice(-2);
+function syncURL(){
+  const url=new URL(location.href);
+  if(!url.protocol.startsWith('http'))return;
+  const set=(k,v,initial)=>v===initial?url.searchParams.delete(k):url.searchParams.set(k,v);
+  set('month',series[index].m,series[end].m);
+  set('zone',chosen,series[index].z);
+  set('months',horizon,12);
+  set('sample',sample,'all');
+  set('span',span,10);
+  if(url.href!==location.href)history.replaceState(null,'',url);
+}
 function active(id,n){$$(`#${id} button`).forEach(b=>b.setAttribute('aria-pressed',+b.value===n))}
 function setSpan(){
   const count=span?span*12:end+1;
@@ -39,19 +65,22 @@ function limitPicker(){
   if(+$('pickMonth').value>last) $('pickMonth').selectedIndex=last-1;
 }
 function pause(){
+  if(!timer)return;
+  $('marketIntro').setAttribute('aria-live','polite');
   clearInterval(timer);timer=null;$('play').classList.remove('playing');
   $('play').setAttribute('aria-label','Play monthly history');$('play').title='Play monthly history';
 }
-function move(i,playing=false){
+function move(i,playing=false,dragging=false){
+  $('tip').hidden=true;
   if(!playing) pause();
   index=Math.min(end,Math.max(0,i));chosen=series[index].z;
   if(index<lo||index>hi)setSpan();
-  {
-    const url=new URL(location.href);
-    if(index===end)url.searchParams.delete('month');else url.searchParams.set('month',series[index].m);
-    if(url.protocol.startsWith('http')&&url.href!==location.href)history.replaceState(null,'',url);
-  }
+  // Only commit the URL once per gesture, including on mobile Safari.
+  if(!playing&&!dragging)syncURL();
   render();
+}
+function choose(){
+  pause();syncURL();markets();
 }
 function wire(){
   const nav=document.querySelector('.th-nav');
@@ -63,19 +92,21 @@ function wire(){
   }
   $('pickMonth').innerHTML=mNames.map((m,i)=>`<option value="${String(i+1).padStart(2,'0')}">${m}</option>`).join('');
   $('pickYear').innerHTML=[...new Set(series.map(s=>s.m.slice(0,4)))].reverse().map(y=>`<option>${y}</option>`).join('');
-  $('dateButton').onclick=()=>{pause();picker($('dateBox').hidden)};
+  $('dateButton').onclick=()=>{pause();syncURL();picker($('dateBox').hidden)};
   $('pickYear').onchange=limitPicker;
   $('jump').onclick=()=>{move(series.findIndex(x=>x.m===$('pickYear').value+'-'+$('pickMonth').value));picker(false);$('dateButton').focus()};
   document.addEventListener('click',e=>{if(!e.target.closest('.picker'))picker(false)});
-  document.addEventListener('keydown',e=>{if(e.key==='Escape'){pause();if(!$('dateBox').hidden){picker(false);$('dateButton').focus()}}});
+  document.addEventListener('keydown',e=>{if(e.key==='Escape'){pause();syncURL();if(!$('dateBox').hidden){picker(false);$('dateButton').focus()}}});
   $('before').onclick=()=>move(index-1);$('after').onclick=()=>move(index+1);
   $('latest').onclick=()=>{index=end;setSpan();move(end)};
-  $('scrub').oninput=e=>{move(+e.target.value);$('tip').hidden=true};
+  $('scrub').oninput=e=>move(+e.target.value,false,true);
+  $('scrub').onchange=syncURL;
   $('scrub').onpointermove=e=>{
     if(e.buttons||e.pointerType!=='mouse')return;
     const rect=e.target.getBoundingClientRect(),offset=Math.min(rect.width,Math.max(0,e.clientX-rect.left));
-    const i=lo+Math.round((hi-lo)*offset/rect.width),p=series[i];
-    $('tip').hidden=false;$('tip').style.left=Math.max(97,Math.min(rect.width-97,offset))+'px';
+    const f=Math.min(1,Math.max(0,(offset-9)/(rect.width-18)));
+    const i=lo+Math.round((hi-lo)*f),p=series[i];
+    $('tip').hidden=false;$('tip').style.left=Math.max(110,Math.min(rect.width-110,offset))+'px';
     $('tip').innerHTML=`<strong>${month(p.m)} · ${label(p.z)}</strong>Growth ${ord(p.x)}<br>Pressure ${ord(p.y)}${p.rec?'<br>U.S. recession':''}`;
   };
   $('scrub').onpointerleave=()=>{$('tip').hidden=true};
@@ -83,20 +114,34 @@ function wire(){
     if(timer){move(index);return}
     if(index===hi)move(lo);
     $('play').classList.add('playing');$('play').setAttribute('aria-label','Pause history');$('play').title='Pause history';
+    $('marketIntro').setAttribute('aria-live','off');
     timer=setInterval(()=>move(index+1,index+1<hi),540);
   };
   document.addEventListener('visibilitychange',()=>{if(document.hidden&&timer) move(index)});
-  $$('#spans button').forEach(b=>b.onclick=()=>{pause();span=+b.value;setSpan();timeline()});
-  $$('#horizons button').forEach(b=>b.onclick=()=>{horizon=+b.value;markets()});
-  $('sample').onchange=e=>{sample=e.target.value;markets()};
+  // Stop the replay before changing another section. Otherwise the next
+  // tick overrides the zone the reader chose and replaces focused controls.
+  for(const id of ['markets','drivers','method']) {
+    const stop=()=>{if(timer){pause();syncURL()}};
+    $(id).addEventListener('focusin',stop);
+    $(id).addEventListener('pointerdown',stop);
+  }
+  $$('#spans button').forEach(b=>b.onclick=()=>{pause();span=+b.value;setSpan();timeline();syncURL()});
+  $$('#horizons button').forEach(b=>b.onclick=()=>{horizon=+b.value;choose()});
+  $('sample').onchange=e=>{sample=e.target.value;choose()};
   $('comparison').innerHTML=zones.map(z=>`<option value="${z}">${label(z)}</option>`).join('');
-  $('comparison').onchange=e=>{chosen=e.target.value;markets()};
-  $('match').onclick=()=>{chosen=series[index].z;markets();$('comparison').focus()};
+  $('comparison').onchange=e=>{chosen=e.target.value;choose()};
+  $('match').onclick=()=>{chosen=series[index].z;choose();$('comparison').focus()};
   $('zones').innerHTML=zones.map(z=>`<button class="band${z[0]}" value="${z}" aria-label="${label(z)}, ${axis(z)}. Show market history."><span>${label(z)}</span></button>`).join('');
   $$('#zones button').forEach(b=>b.onclick=()=>{
-    pause();chosen=b.value;markets();$('markets').focus({preventScroll:true});
+    chosen=b.value;choose();$('markets').focus({preventScroll:true});
     $('markets').scrollIntoView({block:'start'});
   });
+  $('periods').onclick=e=>{
+    const b=e.target.closest('button');
+    if(!b)return;
+    move(+b.value);$('dateButton').focus({preventScroll:true});
+    $('top').scrollIntoView({block:'start'});
+  };
   $('export').onclick=historyCSV;$('exportResults').onclick=resultsCSV;
   let lastWidth=-1;
   new ResizeObserver(()=>{if(lastWidth!==$('zones').clientWidth){lastWidth=$('zones').clientWidth;draw();timeline()}}).observe($('zones'));
@@ -116,18 +161,20 @@ function draw(){
   });
   $('path').innerHTML=lines+dots+`<g transform="translate(${cx} ${cy})"><circle r="15" fill="var(--red)" opacity=".15"/><circle r="9" fill="var(--red)" stroke="var(--paper)" stroke-width="3"/></g>`;
   $('trailLabel').textContent=first===index?'First month':(index-first)+'-month path';
-  $$('#zones button').forEach((b,j)=>{
+  $$('#zones button').forEach(b=>{
     if(b.value===last.z)b.setAttribute('aria-current','true');else b.removeAttribute('aria-current');
     // Find an uncrowded corner for the label, giving the current point priority.
-    const dx=W/3,dy=H/3,x0=j%3*dx,y0=Math.floor(j/3)*dy;
+    const dx=b.clientWidth,dy=b.clientHeight,x0=b.offsetLeft,y0=b.offsetTop;
+    const style=getComputedStyle(b),px=parseFloat(style.paddingLeft),py=parseFloat(style.paddingTop);
     const t=b.firstElementChild;
     let best=Infinity,corner=0;
     for(let k=0;k<4;k++){
-      const left=x0+(k%2?dx-t.offsetWidth-10:10),top=y0+(k>1?dy-t.offsetHeight-10:10);
+      const left=x0+(k%2?dx-t.offsetWidth-px:px),top=y0+(k>1?dy-t.offsetHeight-py:py);
       let cost=k*.08;
       for(let n=0;n<path.length;n++){
         const [x,y]=xy(path[n]),pad=n===path.length-1?19:8;
-        if(x>left-pad&&x<left+t.offsetWidth+pad&&y>top-pad&&y<top+t.offsetHeight+pad)cost+=n===path.length-1?100:1;
+        const gap=Math.max(left-x,x-left-t.offsetWidth,top-y,y-top-t.offsetHeight);
+        if(gap<pad)cost+=n===path.length-1?100-4*gap:1;
       }
       if(cost<best){best=cost;corner=k}
     }
@@ -138,6 +185,9 @@ function timeline(){
   const W=$('scrollChart').clientWidth,H=$('scrollChart').clientHeight-26,parts=series.slice(lo,hi+1);
   const x=i=>9+(W-18)*(i-lo)/(hi-lo),y=v=>H-3-(H-6)*v/100;
   let svg='',step=(W-18)/(hi-lo);
+  for(const [v,tick] of [[0,'0'],[100/3,'33'],[200/3,'67'],[100,'100']]){
+    svg+=`<text x="-5" y="${y(v)+4}" text-anchor="end" fill="var(--mut)" font-family="var(--mono)" font-size="11">${tick}</text>`;
+  }
   parts.forEach((p,i)=>{if(p.rec)svg+=`<rect x="${x(lo+i)-step/2}" width="${step+.3}" height="${H}" fill="var(--line)" opacity=".72"/>`});
   for(const v of [0,100/3,200/3,100])svg+=`<path d="M0 ${y(v)}H${W}" stroke="var(--line)" ${v>0&&v<100?'stroke-dasharray="3 4"':''}/>`;
   const years=(hi-lo+1)/12;
@@ -155,15 +205,20 @@ function timeline(){
   svg+=`<path d="M${x(index)} 0V${H+1}" stroke="var(--ink)" stroke-width="1.4"/>`;
   for(const [key,color] of [['x','blue'],['y','red']])svg+=`<circle cx="${x(index)}" cy="${y(series[index][key])}" r="4.8" stroke="var(--paper)" stroke-width="1.6" fill="var(--${color})"/>`;
   $('history').innerHTML=svg;
-  $('scrub').value=index;$('scrub').setAttribute('aria-valuetext',month(series[index].m,true)+' · '+axis(series[index].z));
+  $('scrub').value=index;
+  const p=series[index];
+  $('trackZone').textContent=label(p.z);
+  $('growthRank').textContent=ord(p.x);$('pressureRank').textContent=ord(p.y);
+  $('scrub').setAttribute('aria-valuetext',month(p.m,true)+', '+label(p.z)+', growth '+ord(p.x)+', inflation pressure '+ord(p.y)+(p.rec?', U.S. recession':''));
   $('windowText').textContent=month(series[lo].m)+' – '+month(series[hi].m);
 }
 function ruler(name,v,color){
-  const suffix=ord(v).slice(-2);
-  return `<div class="measure" style="--accent:var(--${color})"><div class="between"><span>${name}</span><span class="number">${Math.round(v)}<sup>${suffix}</sup></span></div><div class="scale"><i style="width:${v}%"></i><b style="left:${v}%"></b></div></div>`;
+  const suffix=ord(v).slice(-2),display=Math.round(v)||'&lt;1';
+  return `<div class="measure" style="--accent:var(--${color})"><div class="between"><span>${name}</span><span class="number">${display}<sup>${suffix}</sup></span></div><div class="scale"><i style="width:${v}%"></i><b style="left:${v}%"></b></div></div>`;
 }
 function reading(){
   const p=series[index],last=series[index-1],name=label(p.z),changes=D.switches[index],n=p.r.filter(v=>v!=null).length;
+  const tested=testCount();
   let start=index;
   while(start&&series[start-1].z===p.z)start--;
   $('spell').textContent=(index===end?'Latest reading':'Past reading')+'  /  '+(start===index?'Month 1':'Month '+(index-start+1))+' in zone';
@@ -175,26 +230,49 @@ function reading(){
     const dx=p.x-last.x,dy=p.y-last.y,isG=Math.abs(dx)>Math.abs(dy),delta=isG?dx:dy;
     const v=isG?'x':'y';
     const context=isG?'Inflation pressure was '+pressure[p.z[0]]+'.':'Growth was '+g+'.';
-    if(Math.abs(delta)>=1)statement=context+' '+(isG?'Growth':'Inflation pressure')+(delta<0?' fell from the ':' rose from the ')+ord(last[v])+' to the '+ord(p[v])+' percentile.';
+    if(Math.abs(delta)>=1){
+      const rank=v=>(v<.5?'below the 1st':'the '+ord(v));
+      statement=context+' '+(isG?'Growth':'Inflation pressure')+(delta<0?' fell from ':' rose from ')+rank(last[v])+' to '+rank(p[v])+' percentile.';
+    }
   }
   $('observation').textContent=statement;
   $('rulers').innerHTML=ruler('Growth',p.x,'blue')+ruler('Inflation pressure',p.y,'red');
   $('coverage').textContent=`${n} of 14 inputs ↓`;
   const list=new Intl.ListFormat('en',{type:'disjunction'}).format(changes.slice(0,2).map(([id])=>byId[id].label.toLowerCase()));
-  $('sensitivity').innerHTML=changes.length?`<b>Sensitive to inputs.</b> ${changes.length<=2?'Leaving out '+list+' changes the zone.':'The zone changes in '+changes.length+' of '+n+' single-input tests.'} <a href="#test">See why ↓</a>`:
+  $('sensitivity').innerHTML=changes.length?`<b>Sensitive to inputs.</b> ${changes.length<=2?'Leaving out '+list+' changes the zone.':'The zone changes in '+changes.length+' of '+tested+' single-input tests.'} <a href="#test">See why ↓</a>`:
     `<b>Stable across inputs.</b> The zone holds when each indicator is removed in turn. <a href="#test">See tests ↓</a>`;
   $('dateButton').textContent=month(p.m,true);$('before').disabled=!index;$('after').disabled=$('latest').disabled=index===end;
-  $('announce').textContent=month(p.m,true)+'. '+name+'. '+statement;
+  if(!timer)$('announce').textContent=month(p.m,true)+'. '+name+'. '+statement;
 }
+let marketKey;
 function markets(){
-  active('horizons',horizon);$('comparison').value=chosen;
   $('match').hidden=chosen===series[index].z;
+  const key=[horizon,sample,chosen].join('/');
+  if(key===marketKey)return;
+  marketKey=key;
+  active('horizons',horizon);$('comparison').value=chosen;$('sample').value=sample;
   const table=D.outcomes[sample][horizon],one=table[chosen],row=table['row'+chosen[0]],base=table.all;
   const groups=[one,row,base],names=[label(chosen),'Same row','All months'];
   const start=sample==='all'?'1973':sample;
   const low=Math.min(0,...groups.map(g=>g.p10)),high=Math.max(0,...groups.map(g=>g.p90));
   const pos=n=>18+64*(n-low)/Math.max(high-low,.01);
-  $('marketIntro').textContent=`The median ${horizon}-month return after ${axis(chosen)} was ${pct(one.median)}, compared with ${pct(base.median)} across all months. Since ${start}, ${one.n} matching months came from ${one.spells} separate ${one.spells===1?'stretch':'stretches'}.`+(one.spells<10?' A few episodes can dominate this sample.':'');
+  // Group only eligible readings. A trailing episode stops at the last
+  // reading with a complete return window, even if the zone persists.
+  const cutoff=keyOf(D.returns_through)-horizon-1;
+  const stretches=[];
+  series.forEach((p,i)=>{
+    if(p.m.slice(0,4)<start||p.z!==chosen||keyOf(p.m)>cutoff)return;
+    const last=stretches.at(-1);
+    if(last&&last.to===i-1)last.to=i;
+    else stretches.push({from:i,to:i});
+  });
+  $('episodeCount').textContent=`Explore ${one.spells} matching ${one.spells===1?'stretch':'stretches'}`;
+  $('sampleDates').textContent=`Select a period to visit its first month. Only readings through ${month(D.returns_through,true,-horizon-1)} have complete ${horizon}-month returns. The comparison uses the whole selected sample, including dates after any earlier reading you visit.`;
+  $('periods').innerHTML=stretches.reverse().map(({from,to})=>{
+    const caption=month(series[from].m)+(to===from?'':' – '+month(series[to].m));
+    return `<button value="${from}">${caption}</button>`;
+  }).join('');
+  $('marketIntro').textContent=`The median ${horizon}-month return after ${axis(chosen)} was ${pct(one.median)}, compared with ${pct(base.median)} across all months. The sample includes ${one.n} matching months since ${start}.`+(one.spells<10?' A few episodes can dominate this sample.':'');
   $('returnTitle').textContent=horizon+'-month U.S. stock returns';
   $('ranges').innerHTML=groups.map((g,i)=>`<div class="rangeRow" style="color:var(--${['red','blue','ink'][i]})"><span>${names[i]}</span>
     <div class="whisker" style="--zero:${pos(0)}%">${g.n?`<div class="spread" style="left:${pos(g.p10)}%;width:${pos(g.p90)-pos(g.p10)}%"><span>${pct(g.p10)}</span><span>${pct(g.p90)}</span></div><b style="left:${pos(g.median)}%"></b>`:'No results'}</div></div>`).join('');
@@ -215,25 +293,32 @@ const definitions={
   pressure:[' pp','Six-month change in the annual growth rate, in percentage points.']
 };
 function evidence(){
-  const point=series[index],changes=D.switches[index],total=point.r.filter(n=>n!=null).length;
-  $('driversIntro').textContent=month(point.m,true)+' uses '+total+' of 14 indicators. The clock smooths three months of readings. The figures below show the final month of that window.';
+  const point=series[index],changes=D.switches[index],total=testCount(),available=point.r.filter(n=>n!=null).length;
+  $('driversIntro').textContent=month(point.m,true)+' has '+available+' of 14 inputs. The clock averages three months. Open an indicator to see the figures behind that average.';
   for(const [start,stop,id] of [[0,9,'growth'],[9,14,'inflation']]){
     const opened=$$('#'+id+' details[open]').map(d=>d.id);
     $(id).innerHTML='<div class="colHead"><span></span><span>Indicator</span><span>Period</span><span>Value</span><span>Rank</span></div>'+specs.slice(start,stop).map((spec,j)=>{
       const i=start+j,v=point.v[i],r=point.r[i],key='input-'+spec.id;
       const [unit,desc]=definitions[spec.kind],period=month(point.m,false,-spec.delay),feed=D.feeds[spec.id];
       const why=r==null?(feed.latest.slice(0,7)<dateOf(point.m,-spec.delay).toISOString().slice(0,7)?'Awaiting the release.':'Missing data in the comparison period.'):'';
+      const rows=periodWindow().map(item=>{
+        const value=item.v[i]==null?'—':fmt(item.v[i],2)+unit;
+        return `<tr><th scope="row">${month(item.m,false,-spec.delay)}</th><td>${value}</td><td>${item.r[i]??'—'}</td></tr>`;
+      }).join('');
       return `<details id="${key}" ${opened.includes(key)?'open':''}><summary>
       <span>${spec.label}</span><span>${period}</span><span>${v==null?'—':fmt(v,1)+unit}</span><span class="rank">${r==null?'—':`<i style="--rank:${r}%"></i><b>${Math.round(r)}</b>`}</span></summary>
-      <p>${spec.desc}. ${desc} ${spec.delay?'This series enters a month later. ':''}${why} <a href="${feed.url}">${spec.id} ↗︎</a></p></details>`;
+      <p>${spec.desc}. ${desc} ${spec.delay?'This series enters a month later. ':''}${why} <a href="${feed.url}">${spec.id} ↗︎</a></p>
+      <table><caption class="sr">${spec.label} in the current three-month window</caption>
+      <thead><tr><th scope="col">Period</th><th scope="col">Value</th><th scope="col">Rank</th></tr></thead><tbody>${rows}</tbody></table>
+      ${index<2?'<p>Monthly detail begins in January 1973.</p>':''}</details>`;
     }).join('');
   }
-  let text=`<h3>How firm is the reading?</h3><p>${total-changes.length} of ${total} tests kept the same zone when one input was removed.</p>`;
+  let text=`<h3>How firm is the reading?</h3><p>The zone held in ${total-changes.length} of ${total} tests. Each test drops one indicator from all three months.${available<total?' Earlier values still count when a release is missing.':''}</p>`;
   for(const [id,rank] of changes){
     const growthAxis=D.inputs.growth.some(s=>s.id===id);
     const band=Math.min(2,Math.floor(rank*3/100));
     const alt=growthAxis?point.z[0]+band:band+point.z[1];
-    text+=`<p>Without ${byId[id].label.toLowerCase()}, ${growthAxis?'growth':'inflation pressure'} would rank at the ${ord(rank)} percentile, putting the clock in <strong>${label(alt)}</strong>.</p>`;
+    text+=`<p>Without ${byId[id].label.toLowerCase()}, ${growthAxis?'growth':'inflation pressure'} would rank ${rank<.5?'below the 1st':'at the '+ord(rank)} percentile, putting the clock in <strong>${label(alt)}</strong>.</p>`;
   }
   $('test').innerHTML=text;
 }
