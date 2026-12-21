@@ -1,210 +1,333 @@
-"""Download the public inputs for the open-source Market Cycle Clock.
+"""Weekly source collection for the Market Cycle Clock. Standard library only.
 
-Sources (no API keys needed):
-  * FRED (St. Louis Fed) series via the public fredgraph.csv endpoint
-  * Ken French Data Library: market factor (CRSP value-weighted total return)
-    and 12 value-weighted industry portfolios
-
-Usage:  python fetch_data.py            # writes into ./data/
+Run python fetch_data.py data. The local French returns file must stay untracked.
+output/feeds.json separates successful checks from data releases and cache use.
 """
 from __future__ import annotations
 
+import csv
+import hashlib
 import io
+import json
+import math
 import os
+import re
 import sys
+import tempfile
+import time
+import urllib.error
 import urllib.request
 import zipfile
+from datetime import date, datetime, timedelta, timezone
+from decimal import Decimal
+from pathlib import Path
 
-FRED_IDS = [
-    # growth
-    "INDPRO", "PAYEMS", "UNRATE", "W875RX1", "CMRMTSPL", "HOUST", "ICSA",
-    "GACDFSA066MSFRBPHI", "NOCDFSA066MSFRBPHI",   # Philly Fed manufacturing survey
-    # inflation
-    "CPIAUCSL", "CPILFESL", "PPIACO", "WTISPLC", "AHETPI",
-    # benchmarks (not model inputs): Chicago Fed National Activity Index, Empire State factory survey
-    "CFNAI", "GACDISA066MSFRBNY",
-    # rates / context
-    "GS10", "GS2", "FEDFUNDS", "USREC", "GDPC1",
-]
-FRENCH = {
-    "factors": "https://mba.tuck.dartmouth.edu/pages/faculty/ken.french/ftp/F-F_Research_Data_Factors_CSV.zip",
-    "industries": "https://mba.tuck.dartmouth.edu/pages/faculty/ken.french/ftp/12_Industry_Portfolios_CSV.zip",
+# Required history starts. Earlier records in public tables are intentionally omitted.
+START = {
+    "INDPRO": "1955-01-01", "PAYEMS": "1955-01-01", "UNRATE": "1955-01-01",
+    "W875RX1": "1959-01-01", "CMRMTSPL": "1967-01-01", "HOUST": "1959-01-01",
+    "ICSA": "1967-01-07", "GACDFSA066MSFRBPHI": "1968-05-01",
+    "NOCDFSA066MSFRBPHI": "1968-05-01", "CPIAUCSL": "1955-01-01",
+    "CPILFESL": "1957-01-01", "PPIACO": "1955-01-01", "WTISPLC": "1955-01-01",
+    "AHETPI": "1964-01-01", "USREC": "1955-01-01", "FRENCH": "1959-01-01",
 }
-INDUSTRIES = ["NoDur", "Durbl", "Manuf", "Enrgy", "Chems", "BusEq", "Telcm",
-              "Utils", "Shops", "Hlth", "Money", "Other"]
-UA = {"User-Agent": "open-cycle-clock/1.0 (+https://github.com/mrtylerhorn-lgtm/mrtylerhorn-lgtm-open-cycle-clock)",
-      "Accept": "text/csv,text/plain,application/zip,*/*"}
-LOG = []
+FRED_IDS = [sid for sid in START if sid != "FRENCH"]
+SURVEYS = {"GACDFSA066MSFRBPHI", "NOCDFSA066MSFRBPHI"}
+GAPS = {(sid, "2025-10-01") for sid in ("UNRATE", "CPIAUCSL", "CPILFESL")}
+FRENCH = "https://mba.tuck.dartmouth.edu/pages/faculty/ken.french/ftp/F-F_Research_Data_Factors_CSV.zip"
+FF_INFO = "https://mba.tuck.dartmouth.edu/pages/faculty/ken.french/Data_Library/f-f_factors.html"
+UA = {"User-Agent": "open-cycle-clock/2.0 (+https://theimbalance.net/cycle-clock/)"}
+# Days after period end, for monitoring. Slower publications have a longer allowance.
+MAX_AGE = {"ICSA": 21, "CMRMTSPL": 105, "FRENCH": 95}
 
 
-def log(msg):
-    print(msg, flush=True)
-    LOG.append(msg)
+class InvalidFeed(ValueError):
+    """Fixed diagnostic text safe to show in the public fetch log."""
 
 
-DEAD, FAILS, OKS = set(), {}, set()   # routes that have failed repeatedly this run are skipped for later series
+def require(ok, reason):
+    if not ok:
+        raise InvalidFeed(reason)
 
 
-def _get(url: str, tries: int = 2) -> bytes:
-    import time
-    last = None
-    for k in range(tries):
+def atomic_write(path, text):
+    path.parent.mkdir(exist_ok=True, parents=True)
+    with tempfile.NamedTemporaryFile(dir=path.parent, delete=False, mode="w", encoding="utf-8") as f:
+        tmp = Path(f.name)
         try:
-            req = urllib.request.Request(url, headers=UA)
-            with urllib.request.urlopen(req, timeout=25) as r:
-                return r.read()
-        except Exception as e:  # network hiccup, 429, 5xx
-            last = e
-            time.sleep(2 * (k + 1))
-    # Backup: curl. FRED drops some clients (anything posing as a browser) but answers curl.
-    import shutil, subprocess
-    if shutil.which("curl"):
-        r = subprocess.run(["curl", "-sSfL", "-m", "40", "-A", UA["User-Agent"], url], capture_output=True)
-        if r.returncode == 0 and r.stdout:
-            return r.stdout
-    raise last
+            f.write(text)
+            f.close()
+            tmp.replace(path)
+        finally:
+            tmp.unlink(missing_ok=True)
 
 
-def _valid_csv(txt: str, sid: str) -> bool:
-    lines = txt.strip().splitlines()
-    return len(lines) > 20 and lines[0].lower().startswith(("observation_date", "date")) and lines[-1][:4].isdigit()
+def get(url):
+    for attempt in range(2):
+        try:
+            with urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=14) as r:
+                raw = r.read(8_000_001)
+            require(0 < len(raw) <= 8_000_000, "empty or oversized response")
+            return raw
+        except OSError as err:
+            if attempt or (isinstance(err, urllib.error.HTTPError) and err.code < 500 and err.code != 429):
+                raise
+            time.sleep(2)
 
 
-def _fred_txt_to_csv(txt: str, sid: str) -> str:
-    """https://fred.stlouisfed.org/data/<ID>.txt → the same CSV layout as fredgraph.csv."""
-    import re
-    rows = [f"observation_date,{sid}"]
-    for line in txt.splitlines():
-        m = re.match(r"^(\d{4}-\d{2}-\d{2})\s+(\S+)\s*$", line.strip())
-        if m and m.group(1) >= "1955-01-01":
-            rows.append(f"{m.group(1)},{'' if m.group(2) == '.' else m.group(2)}")
-    return "\n".join(rows)
+def reason(err):
+    # Never log request URLs (some contain a private API key) or response contents.
+    if isinstance(err, InvalidFeed):
+        return str(err)
+    if isinstance(err, urllib.error.HTTPError):
+        return f"HTTP {err.code}"
+    return type(err).__name__
 
 
-def _first_monthly_block(text: str) -> list[list[str]]:
-    """French CSVs hold several tables; the first YYYYMM block is monthly."""
-    rows, started = [], False
-    for line in text.splitlines():
-        head = line.split(",")[0].strip()
-        if len(head) == 6 and head.isdigit():
-            rows.append([c.strip() for c in line.split(",")])
-            started = True
-        elif started:
-            break
+def table_rows(raw, sid):
+    page = raw.decode("utf-8-sig")
+    field = r'<th\b[^>]*>\s*%s\s*</th>\s*<td\b[^>]*>\s*([^<]*?)\s*</td>'
+    ident = re.search(field % "Series ID", page)
+    require(ident and ident[1] == sid, "wrong FRED table")
+    span = re.search(field % "Date Range", page)
+    body = re.search(r'<table\b[^>]*id="data-table-observations"[^>]*>(.*?)</table>', page, re.S)
+    require(body and span, "missing observation table")
+    rows = re.findall(field % r'(\d{4}-\d{2}-\d{2})', body[1])
+    extra = re.search(r'<div id="extra-rows">([^<]*)</div>', page)
+    if extra:
+        for row in extra[1].strip().split("#"):
+            if row.strip():
+                day, val = row.strip().split("|")
+                rows.append((day, val.strip()))
+    require(rows and span[1] == rows[0][0] + " to " + rows[-1][0], "incomplete FRED table")
     return rows
 
 
-def fetch_fred(outdir: str) -> int:
-    """Download each series, trying three routes. A series that fails keeps its previous file."""
-    import json as _json
-    os.makedirs(os.path.join(outdir, "fred"), exist_ok=True)
-    key = os.environ.get("FRED_API_KEY")
-    failed = 0
-    for sid in FRED_IDS:
-        routes = []
-        if key:
-            routes.append(("api", f"https://api.stlouisfed.org/fred/series/observations?series_id={sid}"
-                                  f"&api_key={key}&file_type=json&observation_start=1955-01-01"))
-        routes += [("csv", f"https://fred.stlouisfed.org/graph/fredgraph.csv?id={sid}&cosd=1955-01-01"),
-                   ("txt", f"https://fred.stlouisfed.org/data/{sid}.txt")]
-        ok, errs = False, []
-        for name, url in routes:
-            if name in DEAD:
-                continue
-            try:
-                raw = _get(url).decode("utf-8", "replace")
-                if name == "api":
-                    obs = _json.loads(raw)["observations"]
-                    txt = f"observation_date,{sid}\n" + "\n".join(
-                        f"{o['date']},{'' if o['value'] == '.' else o['value']}" for o in obs)
-                elif name == "txt":
-                    txt = _fred_txt_to_csv(raw, sid)
-                else:
-                    txt = raw
-                if not _valid_csv(txt, sid):
-                    raise ValueError(f"unexpected content: {raw[:80]!r}")
-                with open(os.path.join(outdir, "fred", f"{sid}.csv"), "w") as f:
-                    f.write(txt.strip() + "\n")
-                log(f"  FRED {sid:9s} {len(txt.splitlines()) - 1:5d} obs via {name}")
-                ok = True
-                OKS.add(name)
-                break
-            except Exception as e:
-                errs.append(f"{name}: {type(e).__name__}: {str(e)[:120]}")
-                FAILS[name] = FAILS.get(name, 0) + 1
-                if FAILS[name] >= 3 and name not in OKS:
-                    DEAD.add(name)
-                    log(f"  route {name} failed 3 times with no success; skipping it for the rest of this run")
-        if not ok:
-            failed += 1
-            log(f"  FRED {sid:9s} FAILED, kept previous file ({'; '.join(errs)})")
-    return failed
+def api_rows(raw, sid):
+    result = json.loads(raw)
+    rows = result["observations"]
+    require(result.get("series_id", sid) == sid and result["count"] == len(rows)
+            and result["offset"] == 0, "wrong series or incomplete FRED API result")
+    return [(r["date"], r["value"]) for r in rows]
 
 
-def fetch_french(outdir: str) -> int:
-    try:
-        _fetch_french(outdir)
-        return 0
-    except Exception as e:
-        log(f"  French FAILED, kept previous file ({type(e).__name__}: {str(e)[:160]})")
-        return 1
+def csv_rows(raw, sid):
+    rows = csv.reader(io.StringIO(raw.decode("utf-8-sig")))
+    header = next(rows)
+    if sid == "FRENCH":
+        require(header[:3] == ["ym", "mkt", "rf"], "wrong market file")
+        for ym, mkt, rf, *_ in rows:  # tolerate legacy cache with extra industry columns
+            require(re.fullmatch(r"\d{6}", ym), "invalid market month")
+            yield f"{ym[:4]}-{ym[4:]}-01", mkt, rf
+    else:
+        require(header in (["DATE", sid], ["observation_date", sid]), "wrong FRED CSV")
+        yield from rows
 
 
-def _fetch_french(outdir: str) -> None:
-    def unzip(url):
-        z = zipfile.ZipFile(io.BytesIO(_get(url)))
-        return z.read(z.namelist()[0]).decode("latin-1")
+def french_rows(raw, sid):
+    with zipfile.ZipFile(io.BytesIO(raw)) as z:
+        member, = z.infolist()
+        require(member.filename.lower() == "f-f_research_data_factors.csv"
+                and member.file_size <= 2_000_000, "unexpected French archive")
+        lines = z.read(member).decode("latin-1").splitlines()
+    vintage = re.search(r"(\d{6}) CRSP database", lines[0])
+    require(vintage, "missing French vintage")
+    rows = csv.reader(lines)
+    header = ["", "Mkt-RF", "SMB", "HML", "RF"]
+    require(any([s.strip() for s in row] == header for row in rows), "missing factor names")
+    last = None
+    for row in rows:
+        if not row or not any(s.strip() for s in row):
+            break
+        ym, excess, _, _, rf = [s.strip() for s in row]
+        require(re.fullmatch(r"\d{6}", ym), "invalid French month")
+        last = ym
+        if ym >= "195901":
+            x, cash = Decimal(excess), Decimal(rf)
+            require(x.is_finite() and cash.is_finite() and -99 < x < 100, "invalid market factor")
+            yield f"{ym[:4]}-{ym[4:]}-01", f"{x + cash:.2f}", rf
+    require(last == vintage[1], "incomplete French monthly data")
 
-    ff = {r[0]: r for r in _first_monthly_block(unzip(FRENCH["factors"]))}
-    ind = _first_monthly_block(unzip(FRENCH["industries"]))
-    lines = ["ym,mkt,rf," + ",".join(INDUSTRIES)]
-    for r in ind:
-        if int(r[0]) < 195901 or r[0] not in ff:
+
+def period_after(sid, day):
+    if sid == "ICSA":
+        return day + timedelta(days=7)
+    years, month = divmod(day.month, 12)
+    return date(day.year + years, month + 1, 1)
+
+
+def period_end(sid, day):
+    return day if sid == "ICSA" else period_after(sid, day) - timedelta(days=1)
+
+
+def check_values(sid, values):
+    x = values[0]
+    require(all(math.isfinite(v) for v in values), "not finite")
+    if sid == "FRENCH":
+        require(-99 < x < 100 and abs(values[1]) < 10, "implausible monthly return")
+    elif sid == "USREC":
+        require(x in (0, 1), "invalid recession flag")
+    elif sid == "UNRATE":
+        require(0 <= x <= 100, "invalid rate")
+    elif sid in SURVEYS:
+        require(-100 <= x <= 100, "unexpected rate or diffusion index")
+    else:
+        require(x > 0, "non-positive level")
+
+
+def validated(rows, sid, today, prior=None):
+    """A full history at the source frequency, with missing observations left blank."""
+    expected = date.fromisoformat(START[sid])
+    data = {}
+    for day, *raw in rows:
+        if day < START[sid]:
+            require(not data, "unordered dates")
             continue
-        f = ff[r[0]]
-        mkt = float(f[1]) + float(f[4])          # Mkt-RF + RF = total market return
-        lines.append(",".join([r[0], f"{mkt:.2f}", f[4]] + r[1:13]))
-    with open(os.path.join(outdir, "french_monthly.csv"), "w") as fh:
-        fh.write("\n".join(lines) + "\n")
-    log(f"  French   {len(lines) - 1} months ({lines[1][:6]}-{lines[-1][:6]})")
+        require(str(expected) == day and expected <= today, "wrong cadence, gap or duplicate")
+        require(len(raw) == (2 if sid == "FRENCH" else 1), "wrong column count")
+        raw = tuple(v.strip() for v in raw)
+        if raw in ((".",), ("",)):
+            require((sid, day) in GAPS, "unexpected missing observation")
+            raw = ("",)
+        else:
+            nums = tuple(float(x) for x in raw)
+            check_values(sid, nums)
+            if prior and prior.get(day) and prior[day][0] and sid in {
+                    "INDPRO", "PAYEMS", "W875RX1", "CMRMTSPL", "HOUST", "ICSA",
+                    "CPIAUCSL", "CPILFESL", "PPIACO", "WTISPLC", "AHETPI"}:
+                require(0.5 <= nums[0] / float(prior[day][0]) <= 2, "unexpected unit change")
+        data[day] = raw
+        expected = period_after(sid, expected)
+    require(data and max(data) >= "2025-01-01", "insufficient history")
+    require(sid in SURVEYS or period_end(sid, date.fromisoformat(max(data))) <= today,
+            "unfinished period")
+    if prior:
+        require(max(data) >= max(prior) and all(data[k][0] for k, v in prior.items() if v[0]),
+                "dropped previous observations")
+    return data
+
+
+def as_csv(sid, data):
+    ff = sid == "FRENCH"
+    lines = ["ym,mkt,rf" if ff else f"observation_date,{sid}"]
+    for day, vals in data.items():
+        period = day[:7].replace("-", "") if ff else day
+        lines.append(",".join((period, *vals)))
+    return "\n".join(lines) + "\n"
+
+
+def routes(sid, key):
+    if sid == "FRENCH":
+        yield "Ken French", FRENCH, french_rows
+        return
+    if key:
+        yield "FRED API", (f"https://api.stlouisfed.org/fred/series/observations?series_id={sid}"
+                           f"&file_type=json&observation_start=1955-01-01&api_key={key}"), api_rows
+    yield "FRED table", f"https://fred.stlouisfed.org/data/{sid}", table_rows
+    yield "FRED CSV", f"https://fred.stlouisfed.org/graph/fredgraph.csv?id={sid}&cosd=1955-01-01", csv_rows
+
+
+def collect(sid, data_dir, today, prior, key):
+    path = data_dir / ("french_monthly.csv" if sid == "FRENCH" else f"fred/{sid}.csv")
+    meta = dict(status="missing", source=None, fetched=None, latest=None, stale=True, gaps=[],
+                url=FF_INFO if sid == "FRENCH" else f"https://fred.stlouisfed.org/series/{sid}",
+                added=0, revised=0)
+    old, errors = {}, []
+    if path.exists():
+        try:
+            raw = path.read_bytes()
+            if prior.get("sha256"):
+                require(hashlib.sha256(raw).hexdigest() == prior["sha256"], "cache checksum mismatch")
+            candidate = validated(csv_rows(raw, sid), sid, today)
+            require(max(candidate) >= (prior.get("latest") or ""), "truncated cache")
+            old = candidate
+        except Exception as err:
+            errors.append("cache: " + reason(err))
+
+    for name, url, parser in routes(sid, key):
+        try:
+            data = validated(parser(get(url), sid), sid, today, old)
+            require(max(data) >= (prior.get("latest") or ""), "vintage predates last accepted release")
+        except Exception as err:
+            errors.append(name + ": " + reason(err))
+            continue
+        text = as_csv(sid, data)
+        if data != old:
+            atomic_write(path, text)
+        meta.update(status="ok", fetched=str(today), source=name)
+        if old:
+            meta["added"] = sum(1 for k, v in data.items() if v[0] and not old.get(k, ("",))[0])
+            meta["revised"] = sum(1 for k, v in old.items() if v[0] and
+                                  tuple(map(float, v)) != tuple(map(float, data[k])))
+        elif prior.get("latest"):
+            meta.update(added=sum(k > prior["latest"] for k in data), revised=None)
+        else:
+            meta.update(added=None, revised=None)
+        break
+    else:
+        meta["error"] = ", ".join(errors)
+        if not old:
+            return meta
+        data = old
+        meta.update(status="cached", source=prior.get("source", "local cache"), fetched=prior.get("fetched"))
+    latest = max(k for k, v in data.items() if v[0])
+    age = (today - period_end(sid, date.fromisoformat(latest))).days
+    meta.update(latest=latest, stale=age > MAX_AGE.get(sid, 75),
+                gaps=[k for k, v in data.items() if not v[0]], sha256=hashlib.sha256(path.read_bytes()).hexdigest())
+    return meta
+
+
+def refresh(data_dir, output_dir, key=None):
+    now = datetime.now(timezone.utc)
+    manifest = output_dir / "feeds.json"
+    prior = json.loads(manifest.read_text())["series"] if manifest.exists() else {}
+    log, series = [f"Fetch run {now:%Y-%m-%d %H:%M UTC}"], {}
+    for sid in START:
+        info = collect(sid, data_dir, now.date(), prior.get(sid, {}), key)
+        series[sid] = info
+        line = f"{sid:18} {info['status']:7} {info['latest']} via {info['source']}"
+        if info.get("error"):
+            line += " (" + info["error"] + ")"
+        log.append(line)
+        print(line, flush=True)
+        time.sleep(0.2)
+    failed = sum(x["status"] != "ok" for x in series.values())
+    missing = any(x["status"] == "missing" for x in series.values())
+    log.append(f"{len(series) - failed}/{len(series)} sources verified")
+    atomic_write(manifest, json.dumps(dict(checked=str(now.date()), series=series), indent=2) + "\n")
+    atomic_write(output_dir / "fetch_log.txt", "\n".join(log) + "\n")
+    # Missing data or widespread fallback must not reset the age of the published page.
+    return 2 if missing or failed > 5 else 0
 
 
 VINTAGE_IDS = ["PAYEMS", "INDPRO", "HOUST", "UNRATE", "W875RX1", "CMRMTSPL", "AHETPI",
                "CPIAUCSL", "CPILFESL", "PPIACO", "GACDFSA066MSFRBPHI", "NOCDFSA066MSFRBPHI"]
 
 
-def fetch_vintage(outdir: str, key: str) -> None:
-    """First-release ("initial print") values via the FRED API (output_type=4). Needs a free key:
-    https://fred.stlouisfed.org/docs/api/api_key.html . Saved to data/vintage/<ID>.csv and used by audit.py."""
-    import json as _json
-    os.makedirs(os.path.join(outdir, "vintage"), exist_ok=True)
+def fetch_vintage(data_dir, key):
+    """Optional first-release cross-check, separate from the revised data."""
     for sid in VINTAGE_IDS:
-        url = ("https://api.stlouisfed.org/fred/series/observations?series_id=" + sid +
-               f"&api_key={key}&file_type=json&output_type=4&observation_start=1955-01-01")
+        _, url, _ = next(routes(sid, key))
         try:
-            obs = _json.loads(_get(url))["observations"]
-        except Exception as e:  # some series have no vintage history
-            print(f"  vintage {sid}: skipped ({e})"); continue
-        rows = ["observation_date," + sid] + [f"{o['date']},{o['value']}" for o in obs if o["value"] != "."]
-        with open(os.path.join(outdir, "vintage", f"{sid}.csv"), "w") as f:
-            f.write("\n".join(rows) + "\n")
-        print(f"  vintage {sid:9s} {len(rows) - 1:5d} first releases")
+            rows = api_rows(get(url + "&output_type=4"), sid)
+            data = {}
+            for day, val in rows:
+                require(str(date.fromisoformat(day)) == day and day not in data, "invalid release dates")
+                if val not in (".", ""):
+                    check_values(sid, [float(val)])
+                    data[day] = (val,)
+            require(data and list(data) == sorted(data), "invalid vintage history")
+            atomic_write(data_dir / "vintage" / f"{sid}.csv", as_csv(sid, data))
+        except Exception as err:
+            print(f"vintage {sid} skipped ({reason(err)})")
 
 
 if __name__ == "__main__":
+    out = Path(next((a for a in sys.argv[1:] if not a.startswith("-")), "data"))
+    key = os.environ.get("FRED_API_KEY")
     if "--vintage" in sys.argv:
-        key = os.environ.get("FRED_API_KEY")
         if not key:
             sys.exit("Set FRED_API_KEY to download first-release data.")
-        fetch_vintage(sys.argv[1] if len(sys.argv) > 2 and not sys.argv[1].startswith("-") else "data", key)
-        sys.exit()
-    out = sys.argv[1] if len(sys.argv) > 1 and not sys.argv[1].startswith("-") else "data"
-    from datetime import datetime, timezone
-    log(f"Fetch run {datetime.now(timezone.utc):%Y-%m-%d %H:%M UTC}")
-    log("Fetching FRED"); nf = fetch_fred(out)
-    log("Fetching Ken French library"); nk = fetch_french(out)
-    log(f"Done: {len(FRED_IDS) - nf}/{len(FRED_IDS)} FRED series, French {'ok' if not nk else 'failed'}")
-    os.makedirs("output", exist_ok=True)
-    with open(os.path.join("output", "fetch_log.txt"), "w") as fh:
-        fh.write("\n".join(LOG) + "\n")
-    sys.exit(2 if nf > 5 else 0)   # many failures: stop the run; a few: carry on with previous files
+        fetch_vintage(out, key)
+    else:
+        sys.exit(refresh(out, Path("output"), key))

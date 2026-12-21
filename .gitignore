@@ -2,3 +2,7 @@ __pycache__/
 *.pyc
 prev_clock.json
 output/audit.txt
+
+# Build-only market inputs
+data/french_monthly.csv
+data/vintage/

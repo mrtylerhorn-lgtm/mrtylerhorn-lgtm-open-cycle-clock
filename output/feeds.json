@@ -1,0 +1,203 @@
+{
+  "checked": "2026-12-21",
+  "series": {
+    "INDPRO": {
+      "status": "ok",
+      "source": "FRED table",
+      "fetched": "2026-12-21",
+      "latest": "2026-11-01",
+      "stale": false,
+      "gaps": [],
+      "url": "https://fred.stlouisfed.org/series/INDPRO",
+      "added": 1,
+      "revised": 5,
+      "sha256": "4379b262b6d0ccb251a653e3e2263aa1e92e011e2cb53e851d358bb44b31a1ce"
+    },
+    "PAYEMS": {
+      "status": "ok",
+      "source": "FRED table",
+      "fetched": "2026-12-21",
+      "latest": "2026-11-01",
+      "stale": false,
+      "gaps": [],
+      "url": "https://fred.stlouisfed.org/series/PAYEMS",
+      "added": 0,
+      "revised": 0,
+      "sha256": "97c60376a190c78c7f393cd1848e2c299c0e078117ec6588d5742cc0a81df419"
+    },
+    "UNRATE": {
+      "status": "ok",
+      "source": "FRED table",
+      "fetched": "2026-12-21",
+      "latest": "2026-11-01",
+      "stale": false,
+      "gaps": [
+        "2025-10-01"
+      ],
+      "url": "https://fred.stlouisfed.org/series/UNRATE",
+      "added": 0,
+      "revised": 0,
+      "sha256": "33e429eff9238283874436093817279bc1f1f56134f50e4aa4fac26cc6295e80"
+    },
+    "W875RX1": {
+      "status": "ok",
+      "source": "FRED table",
+      "fetched": "2026-12-21",
+      "latest": "2026-10-01",
+      "stale": false,
+      "gaps": [],
+      "url": "https://fred.stlouisfed.org/series/W875RX1",
+      "added": 0,
+      "revised": 0,
+      "sha256": "7d1c2fe954dd743bcff2da29198ac551d9b52adb6674371cc12932dbf78d1b49"
+    },
+    "CMRMTSPL": {
+      "status": "ok",
+      "source": "FRED table",
+      "fetched": "2026-12-21",
+      "latest": "2026-09-01",
+      "stale": false,
+      "gaps": [],
+      "url": "https://fred.stlouisfed.org/series/CMRMTSPL",
+      "added": 0,
+      "revised": 0,
+      "sha256": "01d901b746712133004644bf93a0804a1eef803a368479254751ff80b681302a"
+    },
+    "HOUST": {
+      "status": "ok",
+      "source": "FRED table",
+      "fetched": "2026-12-21",
+      "latest": "2026-11-01",
+      "stale": false,
+      "gaps": [],
+      "url": "https://fred.stlouisfed.org/series/HOUST",
+      "added": 1,
+      "revised": 2,
+      "sha256": "343e702fee5170d4b50df60796d3d4effdf0693a35902752f3f261a985760a19"
+    },
+    "ICSA": {
+      "status": "ok",
+      "source": "FRED table",
+      "fetched": "2026-12-21",
+      "latest": "2026-12-12",
+      "stale": false,
+      "gaps": [],
+      "url": "https://fred.stlouisfed.org/series/ICSA",
+      "added": 1,
+      "revised": 1,
+      "sha256": "453332d7b4e46a455b7f5144d39b1e033eb47425f144e4414ea158a3efdecf5a"
+    },
+    "GACDFSA066MSFRBPHI": {
+      "status": "ok",
+      "source": "FRED table",
+      "fetched": "2026-12-21",
+      "latest": "2026-12-01",
+      "stale": false,
+      "gaps": [],
+      "url": "https://fred.stlouisfed.org/series/GACDFSA066MSFRBPHI",
+      "added": 1,
+      "revised": 0,
+      "sha256": "c22947648c29a6ebc265216d3e64a28bd49cb23f8aacf189191ef7074ab2c75e"
+    },
+    "NOCDFSA066MSFRBPHI": {
+      "status": "ok",
+      "source": "FRED table",
+      "fetched": "2026-12-21",
+      "latest": "2026-12-01",
+      "stale": false,
+      "gaps": [],
+      "url": "https://fred.stlouisfed.org/series/NOCDFSA066MSFRBPHI",
+      "added": 1,
+      "revised": 0,
+      "sha256": "b276b66e9ea96f3e88df48076d0c97b0184250881921895e904720289dc344a3"
+    },
+    "CPIAUCSL": {
+      "status": "ok",
+      "source": "FRED table",
+      "fetched": "2026-12-21",
+      "latest": "2026-11-01",
+      "stale": false,
+      "gaps": [
+        "2025-10-01"
+      ],
+      "url": "https://fred.stlouisfed.org/series/CPIAUCSL",
+      "added": 0,
+      "revised": 0,
+      "sha256": "5a92c8a74fed9b5027f6b80a7e71d72e43bf8a5d0ec71c57d9c64c5754da3c9f"
+    },
+    "CPILFESL": {
+      "status": "ok",
+      "source": "FRED table",
+      "fetched": "2026-12-21",
+      "latest": "2026-11-01",
+      "stale": false,
+      "gaps": [
+        "2025-10-01"
+      ],
+      "url": "https://fred.stlouisfed.org/series/CPILFESL",
+      "added": 0,
+      "revised": 0,
+      "sha256": "abff017b57d7cae6951060865e5ea43a15ce17375b9a3573f1c89b8c5ccd925c"
+    },
+    "PPIACO": {
+      "status": "ok",
+      "source": "FRED table",
+      "fetched": "2026-12-21",
+      "latest": "2026-11-01",
+      "stale": false,
+      "gaps": [],
+      "url": "https://fred.stlouisfed.org/series/PPIACO",
+      "added": 1,
+      "revised": 4,
+      "sha256": "d50a74e9079339c33c4e2ff2a1621cec57fec941090b9b58dafa6e6a47b7f3eb"
+    },
+    "WTISPLC": {
+      "status": "ok",
+      "source": "FRED table",
+      "fetched": "2026-12-21",
+      "latest": "2026-11-01",
+      "stale": false,
+      "gaps": [],
+      "url": "https://fred.stlouisfed.org/series/WTISPLC",
+      "added": 0,
+      "revised": 0,
+      "sha256": "0a09fa8435c24194cd8b8a2af5ecca6b558290d20c801a3afd403f20e67d6f1f"
+    },
+    "AHETPI": {
+      "status": "ok",
+      "source": "FRED table",
+      "fetched": "2026-12-21",
+      "latest": "2026-11-01",
+      "stale": false,
+      "gaps": [],
+      "url": "https://fred.stlouisfed.org/series/AHETPI",
+      "added": 0,
+      "revised": 0,
+      "sha256": "8ffc6a0cc84002de48d8479e3c12995b0237a320fac0f82533b88d91a55131c4"
+    },
+    "USREC": {
+      "status": "ok",
+      "source": "FRED table",
+      "fetched": "2026-12-21",
+      "latest": "2026-11-01",
+      "stale": false,
+      "gaps": [],
+      "url": "https://fred.stlouisfed.org/series/USREC",
+      "added": 0,
+      "revised": 0,
+      "sha256": "3b2a79eb2fc2992695c30cedc9aec850d364264e5e4c3dcc27b6115848756720"
+    },
+    "FRENCH": {
+      "status": "ok",
+      "source": "Ken French",
+      "fetched": "2026-12-21",
+      "latest": "2026-10-01",
+      "stale": false,
+      "gaps": [],
+      "url": "https://mba.tuck.dartmouth.edu/pages/faculty/ken.french/Data_Library/f-f_factors.html",
+      "added": null,
+      "revised": null,
+      "sha256": "9c00cb2594a9e31f18fde23770b4e2ac367abaea1225f50d6ba59d980c12efa1"
+    }
+  }
+}
