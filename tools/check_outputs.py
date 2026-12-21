@@ -143,6 +143,21 @@ def validate_outcomes(clock):
                     returns = [stats["mean"], stats["annualized"]]
                     shares = [stats["positive"]]
                 else:
+                    # Work backwards to check the forward greedy count.
+                    end = len(points) + h
+                    disjoint = 0
+                    for i in reversed(eligible):
+                        if i + h <= end:
+                            disjoint += 1
+                            end = i
+                    check(stats["disjoint"] == disjoint, f"overlap count differs for {group}")
+                    equal = stats["runMean"]
+                    if n:
+                        check(number(equal) and equal >= -100, f"invalid run average for {group}")
+                        if spells in (1, n):
+                            check(equal == stats["mean"], f"run weighting differs for {group}")
+                    else:
+                        check(equal is None, f"run average without data for {group}")
                     counts = Counter(points[i+h]["z"] for i in indices if i+h < len(points))
                     check(stats["nextN"] == sum(counts.values()) and
                           stats["next"] == {k: counts[k] for k in CELLS}, f"wrong transitions for {group}")

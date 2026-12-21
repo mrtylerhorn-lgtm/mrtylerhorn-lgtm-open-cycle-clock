@@ -34,12 +34,13 @@ function testCount(){
   return specs.filter((_,i)=>rows.some(p=>p.r[i]!=null)).length;
 }
 const keyOf=m=>+m.slice(0,4)*12 + +m.slice(-2);
-function syncURL(){
+function syncURL(section){
   const url=new URL(location.href);
   if(!url.protocol.startsWith('http'))return;
+  if(typeof section==='string')url.hash=section;
   const set=(k,v,initial)=>v===initial?url.searchParams.delete(k):url.searchParams.set(k,v);
   set('month',series[index].m,series[end].m);
-  set('zone',chosen,series[index].z);
+  set('zone',chosen,url.hash==='#markets'?'':series[index].z);
   set('months',horizon,12);
   set('sample',sample,'all');
   set('span',span,10);
@@ -78,11 +79,11 @@ function move(i,playing=false,dragging=false){
   index=Math.min(end,Math.max(0,i));chosen=series[index].z;
   if(index<lo||index>hi)setSpan();
   // Only commit the URL once per gesture, including on mobile Safari.
-  if(!playing&&!dragging)syncURL();
+  if(!playing&&!dragging)syncURL('');
   render();
 }
-function choose(){
-  pause();syncURL();draw();markets();
+function choose(section='markets'){
+  pause();syncURL(section);draw();markets();
 }
 function wire(){
   const nav=document.querySelector('.th-nav');
@@ -102,7 +103,7 @@ function wire(){
   $('before').onclick=()=>move(index-1);$('after').onclick=()=>move(index+1);
   $('latest').onclick=()=>{index=end;setSpan();move(end)};
   $('scrub').oninput=e=>move(+e.target.value,false,true);
-  $('scrub').onchange=syncURL;
+  $('scrub').onchange=()=>syncURL('');
   $('scrub').onpointermove=e=>{
     if(e.buttons||e.pointerType!=='mouse')return;
     const rect=e.target.getBoundingClientRect(),offset=Math.min(rect.width,Math.max(0,e.clientX-rect.left));
@@ -115,7 +116,7 @@ function wire(){
   $('play').onclick=()=>{
     if(timer){move(index);return}
     dialView='path';
-    if(index===hi)move(lo);else {draw();syncURL()}
+    if(index===hi)move(lo);else {draw();syncURL('')}
     $('play').classList.add('playing');$('play').setAttribute('aria-label','Pause history');$('play').title='Pause history';
     $('marketIntro').setAttribute('aria-live','off');
     timer=setInterval(()=>move(index+1,index+1<hi),540);
@@ -128,11 +129,11 @@ function wire(){
     $(id).addEventListener('focusin',stop);
     $(id).addEventListener('pointerdown',stop);
   }
-  $$('#spans button').forEach(b=>b.onclick=()=>{pause();span=+b.value;setSpan();timeline();syncURL()});
+  $$('#spans button').forEach(b=>b.onclick=()=>{pause();span=+b.value;setSpan();timeline();syncURL('timeline')});
   $$('#horizons button').forEach(b=>b.onclick=()=>{horizon=+b.value;choose()});
-  $$('#dialViews button').forEach(b=>b.onclick=()=>{dialView=b.value;choose()});
+  $$('#dialViews button').forEach(b=>b.onclick=()=>{dialView=b.value;choose('')});
   $('exportMonthly').onclick=monthlyCSV;
-  $('dialSample').onchange=$('sample').onchange=e=>{sample=e.target.value;choose()};
+  $('dialSample').onchange=$('sample').onchange=e=>{sample=e.target.value;choose(e.target.id==='sample'?'markets':'')};
   $('comparison').innerHTML=zones.map(z=>`<option value="${z}">${label(z)}</option>`).join('');
   $('comparison').onchange=e=>{chosen=e.target.value;choose()};
   $('match').onclick=()=>{chosen=series[index].z;choose();$('comparison').focus()};
@@ -158,13 +159,18 @@ function draw(){
   $('dial').dataset.view=dialView;
   $$('#dialViews button').forEach(b=>b.setAttribute('aria-pressed',b.value===dialView));
   $('dialSample').value=sample;
-  for(const id of ['gridBase','gridTitle','dialSample'])$(id).hidden=!grid;
+  for(const id of ['gridBase','gridTitle','gridScope','dialSample'])$(id).hidden=!grid;
   $('pathKey').hidden=$('pathHint').hidden=grid;
   $('gridBase').textContent='All months '+pct(base);
   const year=D.outcomes[sample][12],out=year[current.z];
-  $('zoneReturn').innerHTML=`<span class="between"><strong>Average over next 12 months</strong><b>${pct(out.mean)} ↘︎</b></span>
+  const start=sample==='all'?'1973':sample;
+  const full=keyOf(current.m)<keyOf(D.returns_through);
+  $('gridScope').textContent='Returns through '+month(D.returns_through)+(full?' · Includes later history':' · One month allowed for releases');
+  $('zoneReturn').innerHTML=`<span class="between"><strong>Historical 12-month average</strong><b>${pct(out.mean)} ↘︎</b></span>
     <span>All months ${pct(year.all.mean)} · ${pct(out.positive,0,false)} positive in this zone</span>
-    <small>${out.n} periods since ${sample==='all'?1973:sample} · ${out.spells} ${out.spells===1?'stretch':'stretches'}${out.spells<10?' · Small sample':''}</small>`;
+    <span class="risk">${out.n<10?'Too few observations for a reliable range':`Middle 80% from ${pct(out.p10)} to ${pct(out.p90)}`}</span>
+    <small>${out.n} periods since ${start} · ${out.spells} ${out.spells===1?'stretch':'stretches'}${Math.min(out.spells,out.disjoint)<10?' · Small sample':''}</small>
+    ${full?`<small>Uses returns through ${month(D.returns_through)}, including later data.</small>`:''}`;
   $('zoneHelp').textContent=grid&&zones.some(z=>group[z].n<10)?'* Fewer than 10 months':'Select a zone for details ↓';
   for(const b of $$('#zones button')){
     const z=b.value,g=group[z],gap=g.annualized-base;
@@ -270,7 +276,9 @@ function reading(){
   }
   $('observation').textContent=statement;
   $('rulers').innerHTML=ruler('Growth',p.x,'blue')+ruler('Inflation pressure',p.y,'red');
-  $('coverage').textContent=`${n} of 14 inputs ↓`;
+  const rows=periodWindow();
+  const observed=rows.reduce((sum,row)=>sum+row.r.filter(v=>v!=null).length,0);
+  $('coverage').textContent=rows.length===3?`${observed} of 42 inputs over 3 months ↓`:`${n} of 14 inputs ↓`;
   const list=new Intl.ListFormat('en',{type:'disjunction'}).format(changes.slice(0,2).map(([id])=>byId[id].label.toLowerCase()));
   $('sensitivity').innerHTML=changes.length?`<b>Sensitive to inputs.</b> ${changes.length<=2?'Leaving out '+list+' changes the zone.':'The zone changes in '+changes.length+' of '+tested+' single-input tests.'} <a href="#test">See why ↓</a>`:
     `<b>Stable across inputs.</b> The zone holds when each indicator is removed in turn. <a href="#test">See tests ↓</a>`;
@@ -286,7 +294,8 @@ function markets(){
   // A historical selection changes the zone, not the comparison's date range.
   const context=selected.m.slice(0,4)<start?' The selected reading predates this sample.':
     keyOf(selected.m)<cutoff?' The sample includes months after the selected '+month(selected.m)+' reading.':'';
-  $('marketScope').textContent='Eligible readings from Jan '+start+' to '+month(D.returns_through,false,-horizon-1)+'. Stock returns through '+month(D.returns_through)+'.'+context;
+  const timing=chosen===selected.z?` For ${month(selected.m)}, the return window runs from ${month(selected.m,false,2)} to ${month(selected.m,false,horizon+1)}.`:'';
+  $('marketScope').textContent='Readings from Jan '+start+' to '+month(D.returns_through,false,-horizon-1)+'. We allow one month for releases.'+timing+context;
   const key=[horizon,sample,chosen].join('/');
   if(key===marketKey)return;
   marketKey=key;
@@ -310,14 +319,19 @@ function markets(){
     const caption=month(series[from].m)+(to===from?'':' – '+month(series[to].m));
     return `<button value="${from}">${caption}</button>`;
   }).join('');
-  const caution=one.spells<10?` These results cover just ${one.n} matching months across ${one.spells} ${one.spells===1?'stretch':'stretches'}.`:'';
+  const caution=Math.min(one.spells,one.disjoint)<10?` These results cover just ${one.n} matching months across ${one.spells} ${one.spells===1?'stretch':'stretches'}.`:'';
   $('marketIntro').textContent=`After ${axis(chosen)}, U.S. stocks averaged ${pct(one.mean)} over ${horizon} months, versus ${pct(base.mean)} across all months. The median in this zone was ${pct(one.median)}.`+caution;
+  const count=one.spells===1?'stretch':'stretches';
+  const overlap=one.n-one.disjoint;
+  $('overlap').innerHTML=one.n?
+    `<p><strong>How much history is there?</strong> ${overlap?`At most <b>${one.disjoint} of ${one.n}</b> periods can be selected without counting a return month twice.`:`All ${one.n} return windows are separate.`}</p>
+    <p>Weight each of the ${one.spells} ${count} equally and the average is <b>${pct(one.runMean)}</b>. Weight every matching month equally and it’s <b>${pct(one.mean)}</b>.</p>`:'';
   const short=D.monthly[sample][chosen];
   $('oneMonthTitle').textContent=`How the grid gets ${pct(short.annualized)} for ${label(chosen)}`;
   $('oneMonthStats').textContent=`From January ${start} through ${month(D.returns_through,true,-2)}, ${short.n} readings in ${short.spells} ${short.spells===1?'stretch':'stretches'} had a completed monthly return after the one-month publication lag. The monthly average was ${pct(short.mean,2)}. Stocks rose in ${pct(short.positive,0,false)} of these months.`;
   $('returnTitle').textContent=horizon+'-month U.S. stock returns';
   $('ranges').innerHTML=groups.map((g,i)=>`<div class="rangeRow" style="color:var(--${['red','blue','ink'][i]})"><span>${names[i]}</span>
-    <div class="whisker" style="--zero:${pos(0)}%">${g.n?`<div class="spread" style="left:${pos(g.p10)}%;width:${pos(g.p90)-pos(g.p10)}%"><span>${pct(g.p10)}</span><span>${pct(g.p90)}</span></div><b style="left:${pos(g.median)}%"></b>`:'No results'}</div></div>`).join('');
+    <div class="whisker" style="--zero:${pos(0)}%">${g.n>=10?`<div class="spread" style="left:${pos(g.p10)}%;width:${pos(g.p90)-pos(g.p10)}%"><span>${pct(g.p10)}</span><span>${pct(g.p90)}</span></div><b style="left:${pos(g.median)}%"></b>`:g.n?`Only ${g.n} observations`:'No results'}</div></div>`).join('');
   $('stats').innerHTML=`<div class="headStat" role="row"><span role="columnheader"></span>${names.map(n=>`<span role="columnheader">${n}</span>`).join('')}</div>`+
     [['Median return','median'],['Mean return','mean'],['Positive return','positive'],['Beat T-bills','beatCash'],['10%+ decline','drawdown'],['Months','n']].map(([title,k],j)=>
       `<div class="stat" role="row"><span role="rowheader">${title}</span>${groups.map(g=>`<span role="cell">${k==='n'?g.n:pct(g[k],1,j<2)}</span>`).join('')}</div>`).join('');
@@ -340,7 +354,14 @@ const definitions={
 };
 function evidence(){
   const point=series[index],changes=D.switches[index],total=testCount(),available=point.r.filter(n=>n!=null).length;
-  $('driversIntro').textContent=month(point.m,true)+' has '+available+' of 14 inputs. The clock averages three months. Open an indicator to see the figures behind that average.';
+  const rows=periodWindow(), gaps=[];
+  for(const row of rows){
+    const missing=specs.filter((spec,i)=>row.r[i]==null).map(s=>s.label.toLowerCase());
+    if(missing.length)gaps.push(`${month(row.m)} lacks ${new Intl.ListFormat('en').format(missing)}.`);
+  }
+  $('driversIntro').textContent=(rows.length===3?
+    `The clock uses 14 indicators each month from ${month(rows[0].m)} through ${month(point.m)}. ${gaps.length?gaps.join(' '):'All 14 inputs are present in each month.'}`:
+    `${month(point.m,true)} has ${available} of 14 inputs. Monthly detail starts in January 1973.`)+' Select an indicator for its values and source.';
   for(const [start,stop,id] of [[0,9,'growth'],[9,14,'inflation']]){
     const opened=$$('#'+id+' details[open]').map(d=>d.id);
     $(id).innerHTML='<div class="colHead"><span></span><span>Indicator</span><span>Period</span><span>Value</span><span>Rank</span></div>'+specs.slice(start,stop).map((spec,j)=>{
@@ -405,14 +426,17 @@ function monthlyCSV(){
 }
 function resultsCSV(){
   const keys=['n','spells','median','mean','p10','p90','positive','beatCash','drawdown','nextN'];
-  const rows=[['reading_start','return_months','group','months','runs','median_pct','mean_pct','p10_pct','p90_pct','positive_pct','beat_cash_pct','drawdown_10pct_share_pct','transitions',...zones.map(z=>'to_'+label(z)),'returns_through']];
+  const rows=[['reading_start','return_months','group','months','runs','median_pct','mean_pct','p10_pct','p90_pct','positive_pct','beat_cash_pct','drawdown_10pct_share_pct','transitions',...zones.map(z=>'to_'+label(z)),'returns_through','max_nonoverlapping_windows','equal_run_mean_pct']];
   for(const [range,h] of Object.entries(D.outcomes))for(const [n,groups] of Object.entries(h))for(const [z,g] of Object.entries(groups)){
     const name=z==='all'?'All months':z.startsWith('row')?['Low','Middle','High'][z[3]]+' pressure':label(z);
-    rows.push([range==='all'?series[0].m:'2000-01',n,name,...keys.map(k=>z==='all'&&k==='spells'?'':g[k]),...zones.map(k=>g.next[k]),D.returns_through]);
+    rows.push([range==='all'?series[0].m:'2000-01',n,name,...keys.map(k=>z==='all'&&k==='spells'?'':g[k]),...zones.map(k=>g.next[k]),D.returns_through,g.disjoint,z==='all'?'':g.runMean]);
   }
   download('market-cycle-comparisons-'+D.returns_through+'.csv',rows);
 }
 function render(){reading();draw();timeline();markets();evidence()}
 wire();setSpan();sources();render();
+// A shared comparison must land on the selected zone, even if the
+// dashboard's current month has since moved to another one.
+if(location.hash==='#markets')$('markets').scrollIntoView({block:'start'});
 if(document.fonts) document.fonts.ready.then(draw);
 })();

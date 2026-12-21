@@ -78,6 +78,40 @@ class TestOutcomes(unittest.TestCase):
         self.assertEqual((row["positive"], row["beatCash"], row["drawdown"]), (100, 0, 100))
         self.assertEqual((row["n"], row["spells"], row["nextN"]), (1, 1, 0))
 
+    def test_overlapping_windows_and_equal_run_average(self):
+        # Jan, Feb and Mar each get 10% via May. The separate May reading
+        # gets -10% via August. Apr belongs to a different zone.
+        z = readings(["21", "21", "21", "11", "21"])
+        m = market([0., 0., 0., 0., .1, 0., 0., -.1, 0.])
+        row = compute(m, z)["all"]["3"]["21"]
+        self.assertEqual((row["n"], row["spells"], row["disjoint"]), (4, 2, 2))
+        self.assertEqual((row["mean"], row["runMean"]), (5., 0.))
+        # Four intervening monthly returns, spanning two different runs,
+        # cannot supply two six-month windows sharing no months.
+        m = market([.01]*12)
+        self.assertEqual(compute(m,z)["all"]["6"]["21"]["disjoint"], 1)
+        empty = compute(m,z)["all"]["12"]["21"]
+        self.assertEqual((empty["disjoint"], empty["runMean"]), (0, None))
+
+    def test_disjoint_count_and_run_average_at_sample_boundary(self):
+        start = "1999-11"
+        z = readings(["10"]*8, start)
+        m = market([0.,0.,.9,.2]+[.01]*11,start=start)
+        table = compute(m,z)
+        row = table["2000"]["3"]["10"]
+        self.assertEqual((row["n"], row["spells"], row["disjoint"]), (6,1,2))
+        self.assertEqual((row["mean"],row["runMean"]), (3.03,3.03))
+        clock = dict(returns_through=str(m.index[-1]), outcomes=table,
+                     monthly=compute_monthly(m,z),
+                     series=[{"m":str(t), "z":key} for t,key in z.items()])
+        validate_outcomes(clock)
+        for key in ("disjoint","runMean"):
+            prior = row[key]
+            row[key] += 1
+            with self.assertRaises(ValueError):
+                validate_outcomes(clock)
+            row[key] = prior
+
     def test_drawdown_from_intermediate_peak_and_ties(self):
         z = readings(["02"])
         row = compute(market([0, 0, .5, -.06, -.05]), z)["all"]["3"]["02"]

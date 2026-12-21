@@ -32,6 +32,7 @@
       <span id="pathHint" hidden>Monthly readings</span>
     </div>
     <div id="gridTitle">U.S. stocks · Annualized monthly returns</div>
+    <div id="gridScope"></div>
     <div class="between axisTitle"><span>Inflation pressure ↑</span><span id="gridBase"></span><span class="key" id="pathKey"><svg aria-hidden="true" width="38" height="14"><path d="M4 7H34" stroke="currentColor"/><circle cx="4" cy="7" r="2" fill="currentColor"/><circle cx="17" cy="7" r="3" fill="currentColor"/><circle cx="32" cy="7" r="5" fill="var(--red)"/></svg><span id="trailLabel">12-month path</span></span></div>
     <div id="matrix">
       <div class="ylabels" aria-hidden="true"><span>High</span><span>Middle</span><span>Low</span></div>
@@ -72,7 +73,7 @@
   <div class="between chartNote"><span id="scrubHelp">Drag or use arrow keys to compare percentiles.</span><span id="windowText"></span></div>
 </section>
 <section id="markets" tabindex="-1">
-  <div class="eyebrow">01 &nbsp;/&nbsp; Market history</div>
+  <div class="between"><div class="eyebrow">01 &nbsp;/&nbsp; Market history</div><a href="#top" class="link">Back to clock ↑</a></div>
   <div class="between heading"><h2>What happened to stocks?</h2>
     <div class="segments" id="horizons" role="group" aria-label="Return horizon"><button value="3">3 months</button><button value="6">6 months</button><button value="12">12 months</button></div>
   </div>
@@ -83,8 +84,9 @@
   </div>
   <p id="marketIntro" aria-live="polite"></p>
   <p id="marketScope"></p>
+  <div id="overlap"></div>
   <details id="oneMonth"><summary id="oneMonthTitle"></summary><p id="oneMonthStats"></p>
-    <p>Each cell compounds the single monthly returns that followed readings in that zone, then converts that growth to an annual rate. The 12-month average uses actual year-long holding periods. They answer different questions.</p>
+    <p>Each cell compounds the single monthly returns that followed readings in that zone, then converts that growth to an annual rate. The 12-month average uses actual year-long holding periods starting after the same lag.</p>
     <button id="exportMonthly" class="link">↓ Download monthly statistics (CSV)</button>
   </details>
   <details id="episodes">
@@ -133,7 +135,7 @@
     <p>We use the <a href="https://mba.tuck.dartmouth.edu/pages/faculty/ken.french/Data_Library/f-f_factors.html">Kenneth R. French Data Library</a> value-weighted U.S. stock market, including dividends. We add the one-month Treasury bill return to the market excess return, then compound each series separately. Returns are nominal. The 3-, 6- and 12-month comparisons show cumulative returns over the selected horizon.</p>
     <p>The grid uses one month of stock returns per reading after the same publication lag. Multiply the monthly growth factors and raise the product to the power of 12 divided by the number of months. Subtract one to get the annualized return. Blue marks returns above the all-month result and rust marks returns below it. Shading shows the size of the difference. It carries no test of statistical significance. We leave cells with fewer than ten months unshaded.</p>
     <p>We allow one calendar month for releases. A November reading is paired with returns beginning in January. Only completed windows count. A 10% decline measures the drop from a running peak at month ends, including the opening value. Daily losses can be larger. Clock destinations use the exact month three, six or twelve months after the reading, with their own sample counts.</p>
-    <p>Successive months often describe the same episode, and their return windows overlap. A run is an unbroken stretch in a zone. The middle 80% range describes observed returns. It gives no odds for the next period. The full sample includes history after any earlier month selected.</p>
+    <p>A stretch is a consecutive run of matching months within the sample. To give each stretch the same weight, we average the returns within each stretch and then average those results. Long stretches have more influence in the usual monthly comparison. The count of non-overlapping windows is the largest number of periods with no shared return months. Separate windows can still depend on the same economic events. The middle 80% range describes observed returns. We show it for groups with at least ten complete observations. It gives no odds for the next period. The full sample includes history after any earlier month selected.</p>
     <p>Historical readings use <a href="https://fred.stlouisfed.org/docs/api/fred/realtime_period.html">revised data</a>. They can differ from what investors knew at the time. The clock describes historical associations and offers no trading recommendation.</p>
   </details>
   <details><summary>Data credits and reproducibility</summary>

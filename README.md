@@ -20,6 +20,12 @@ The clock records historical associations. Data can be revised, and the latest r
 6. `outcomes.py` reserves month `t+1` for releases and compounds returns for 3, 6 or 12 months starting in `t+2`. A 12-month outcome for November therefore runs January through December of the next year. Only complete matching stock and bill windows count. A decline of at least 10% is measured from a running peak at month ends, including starting wealth. Windows overlap. Runs count distinct unbroken stretches of eligible months. Transitions count all observations with a reading at `t+h` and consequently have their own denominators.
 7. `build_page.py` publishes a self-contained fragment and a standalone page. `tools/check_outputs.py` independently verifies sources, history, integrity of ranks, groups, window counts and transitions before weekly publication.
 
+## Overlap and long episodes
+
+Each eligible reading has equal weight in the main results. An episode lasting many months therefore has more influence than a short one. The second calculation (`runMean`) averages returns within each continuous stretch of a given zone or row, then averages the stretch means. Only readings in the selected sample with complete return windows count. A continuous stretch that straddles the start or end of a sample is trimmed to that sample.
+
+The maximum count of disjoint holding periods (`disjoint`) picks the earliest eligible window, skips all later windows that would reuse a return month, and repeats. A second calculation works backward from the latest window to check the count. Neither separate episodes nor disjoint windows guarantee statistical independence. The comparison download includes both diagnostics. The all-month benchmark is a single continuous series, so no separate stretch mean is shown there.
+
 ## Annualized monthly returns
 
 Each reading contributes one calendar month of broad U.S. stock market total return from the French Data Library. We leave a month for publication, so a November reading contributes only the following January return. The sample starts on the **reading date** in January 1973 or January 2000. The last eligible reading is two months before the latest return. We require complete stock and Treasury bill data for the paired month.

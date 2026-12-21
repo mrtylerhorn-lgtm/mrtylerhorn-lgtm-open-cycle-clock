@@ -44,25 +44,45 @@ def _pct(x):
     return round(float(x) * 100, 2)
 
 
-def _spells(dates, mask, complete):
+def _episodes(dates, mask, complete):
     # A spell is a consecutive run in the group with at least one measured
     # outcome. Absent readings interrupt spells. Missing market data alone do not.
     members = dates[mask].asi8
     runs = np.cumsum(np.diff(members, prepend=0) != 1)
-    return len(np.unique(runs[complete[mask]]))
+    return runs[complete[mask]]
 
 
-def _summary(dates, mask, future, windows):
+def _disjoint(starts, horizon):
+    # All windows have equal length and the same release lag, so choosing
+    # the earliest available window repeatedly maximizes the disjoint count.
+    count = 0
+    last = None
+    for start in starts.asi8:
+        if last is None or start - last >= horizon:
+            count += 1
+            last = start
+    return count
+
+
+def _summary(dates, mask, future, windows, horizon):
     complete, returns, cash, fell = windows
     selected = mask & complete
     values = returns[selected]
+    runs, membership = np.unique(_episodes(dates, mask, complete), return_inverse=True)
+    # A long run has more influence in the usual average. First take the
+    # mean within each run, then give those means equal weight.
+    equal_run = None
+    if len(values):
+        means = np.bincount(membership, weights=values) / np.bincount(membership)
+        equal_run = _pct(means.mean())
 
     # Transition counts use the reading at t+h even when returns through
     # t+h+1 are unavailable. Their denominator is deliberately separate.
     counts = future[mask].value_counts()
     next_counts = {key: int(counts.get(key, 0)) for key in CELLS}
     results = {
-        "n": len(values), "spells": _spells(dates, mask, complete),
+        "n": len(values), "spells": len(runs), "runMean": equal_run,
+        "disjoint": _disjoint(dates[selected], horizon),
         "next": next_counts, "nextN": sum(next_counts.values()),
     }
     if not len(values):
@@ -114,7 +134,7 @@ def compute_monthly(market: pd.DataFrame, zones: pd.Series) -> dict:
             mask = members & keep
             values = pairs[mask & complete, 0]
             stats = dict(n=len(values), annualized=None, mean=None, positive=None,
-                         spells=_spells(dates, mask, complete))
+                         spells=len(np.unique(_episodes(dates, mask, complete))))
             if len(values):
                 # One total loss makes the gross product zero. Avoid log(0).
                 annual = -1. if (values == -1.).any() else np.expm1(12 * np.log1p(values).mean())
@@ -141,7 +161,7 @@ def compute(market: pd.DataFrame, zones: pd.Series) -> dict:
         for sample, start in SAMPLES.items():
             keep = dates >= start if start is not None else groups["all"]
             result[sample][str(horizon)] = {
-                key: _summary(dates, mask & keep, future, windows)
+                key: _summary(dates, mask & keep, future, windows, horizon)
                 for key, mask in groups.items()
             }
     return result

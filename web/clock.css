@@ -330,3 +330,21 @@ body .th-nav a{font-size:15px}
  .occ #zones small{font-size:10px}
 }
 
+
+.occ #gridTitle{margin-bottom:3px}
+.occ #gridScope{color:var(--mut);font:400 12px/1.4 var(--sans);margin-bottom:12px}
+.occ #zoneReturn .risk{display:block;font-weight:400}
+.occ #overlap{max-width:94ch;border-left:2px solid var(--blue);padding-left:14px;margin:16px 0 10px;font-size:14px}
+.occ #overlap p+p{margin-top:3px}
+.occ #overlap strong,.occ #overlap b{font-weight:600}
+.occ #overlap:empty{display:none}
+@media(max-width:600px){
+ .occ #gridScope{margin-left:calc(-1 * var(--gutter));font-size:11px}
+}
+
+.occ .whisker:not(:has(.spread)){background:none;display:flex;align-items:center;font-size:13px}
+.occ .dataLine{flex-wrap:wrap;gap:4px 10px}
+@media(max-width:405px){
+ .occ #markets>.between:first-child{gap:5px;flex-wrap:wrap}
+ .occ #markets>.between:first-child a{font-size:12px}
+}
