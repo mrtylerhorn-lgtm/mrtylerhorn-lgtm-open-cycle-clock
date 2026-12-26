@@ -1,11 +1,11 @@
-Fetch run 2026-12-21 04:28 UTC
+Fetch run 2026-12-26 06:45 UTC
 INDPRO             ok      2026-11-01 via FRED table
 PAYEMS             ok      2026-11-01 via FRED table
 UNRATE             ok      2026-11-01 via FRED table
-W875RX1            ok      2026-10-01 via FRED table
-CMRMTSPL           ok      2026-09-01 via FRED table
+W875RX1            ok      2026-11-01 via FRED table
+CMRMTSPL           ok      2026-10-01 via FRED table
 HOUST              ok      2026-11-01 via FRED table
-ICSA               ok      2026-12-12 via FRED table
+ICSA               ok      2026-12-19 via FRED table
 GACDFSA066MSFRBPHI ok      2026-12-01 via FRED table
 NOCDFSA066MSFRBPHI ok      2026-12-01 via FRED table
 CPIAUCSL           ok      2026-11-01 via FRED table

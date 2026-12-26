@@ -1,22 +1,22 @@
 {
-  "checked": "2026-12-21",
+  "checked": "2026-12-26",
   "series": {
     "INDPRO": {
       "status": "ok",
       "source": "FRED table",
-      "fetched": "2026-12-21",
+      "fetched": "2026-12-26",
       "latest": "2026-11-01",
       "stale": false,
       "gaps": [],
       "url": "https://fred.stlouisfed.org/series/INDPRO",
-      "added": 1,
-      "revised": 5,
+      "added": 0,
+      "revised": 0,
       "sha256": "4379b262b6d0ccb251a653e3e2263aa1e92e011e2cb53e851d358bb44b31a1ce"
     },
     "PAYEMS": {
       "status": "ok",
       "source": "FRED table",
-      "fetched": "2026-12-21",
+      "fetched": "2026-12-26",
       "latest": "2026-11-01",
       "stale": false,
       "gaps": [],
@@ -28,7 +28,7 @@
     "UNRATE": {
       "status": "ok",
       "source": "FRED table",
-      "fetched": "2026-12-21",
+      "fetched": "2026-12-26",
       "latest": "2026-11-01",
       "stale": false,
       "gaps": [
@@ -42,79 +42,79 @@
     "W875RX1": {
       "status": "ok",
       "source": "FRED table",
-      "fetched": "2026-12-21",
-      "latest": "2026-10-01",
+      "fetched": "2026-12-26",
+      "latest": "2026-11-01",
       "stale": false,
       "gaps": [],
       "url": "https://fred.stlouisfed.org/series/W875RX1",
-      "added": 0,
-      "revised": 0,
-      "sha256": "7d1c2fe954dd743bcff2da29198ac551d9b52adb6674371cc12932dbf78d1b49"
+      "added": 1,
+      "revised": 4,
+      "sha256": "1026de0fdc30e91075798c08c3b84b23a5d656fdacaf3c2b976e6671e23df5fc"
     },
     "CMRMTSPL": {
       "status": "ok",
       "source": "FRED table",
-      "fetched": "2026-12-21",
-      "latest": "2026-09-01",
+      "fetched": "2026-12-26",
+      "latest": "2026-10-01",
       "stale": false,
       "gaps": [],
       "url": "https://fred.stlouisfed.org/series/CMRMTSPL",
-      "added": 0,
-      "revised": 0,
-      "sha256": "01d901b746712133004644bf93a0804a1eef803a368479254751ff80b681302a"
+      "added": 1,
+      "revised": 3,
+      "sha256": "9ae44037666b1cd0489ce04a2fa9bbfcff2419d43b5167481e907379f9217332"
     },
     "HOUST": {
       "status": "ok",
       "source": "FRED table",
-      "fetched": "2026-12-21",
+      "fetched": "2026-12-26",
       "latest": "2026-11-01",
       "stale": false,
       "gaps": [],
       "url": "https://fred.stlouisfed.org/series/HOUST",
-      "added": 1,
-      "revised": 2,
+      "added": 0,
+      "revised": 0,
       "sha256": "343e702fee5170d4b50df60796d3d4effdf0693a35902752f3f261a985760a19"
     },
     "ICSA": {
       "status": "ok",
       "source": "FRED table",
-      "fetched": "2026-12-21",
-      "latest": "2026-12-12",
+      "fetched": "2026-12-26",
+      "latest": "2026-12-19",
       "stale": false,
       "gaps": [],
       "url": "https://fred.stlouisfed.org/series/ICSA",
       "added": 1,
-      "revised": 1,
-      "sha256": "453332d7b4e46a455b7f5144d39b1e033eb47425f144e4414ea158a3efdecf5a"
+      "revised": 0,
+      "sha256": "bbc3d0e775ba379ad581cbd48debecb047c65cc352bb85e9a995249321bf4df8"
     },
     "GACDFSA066MSFRBPHI": {
       "status": "ok",
       "source": "FRED table",
-      "fetched": "2026-12-21",
+      "fetched": "2026-12-26",
       "latest": "2026-12-01",
       "stale": false,
       "gaps": [],
       "url": "https://fred.stlouisfed.org/series/GACDFSA066MSFRBPHI",
-      "added": 1,
+      "added": 0,
       "revised": 0,
       "sha256": "c22947648c29a6ebc265216d3e64a28bd49cb23f8aacf189191ef7074ab2c75e"
     },
     "NOCDFSA066MSFRBPHI": {
       "status": "ok",
       "source": "FRED table",
-      "fetched": "2026-12-21",
+      "fetched": "2026-12-26",
       "latest": "2026-12-01",
       "stale": false,
       "gaps": [],
       "url": "https://fred.stlouisfed.org/series/NOCDFSA066MSFRBPHI",
-      "added": 1,
+      "added": 0,
       "revised": 0,
       "sha256": "b276b66e9ea96f3e88df48076d0c97b0184250881921895e904720289dc344a3"
     },
     "CPIAUCSL": {
       "status": "ok",
       "source": "FRED table",
-      "fetched": "2026-12-21",
+      "fetched": "2026-12-26",
       "latest": "2026-11-01",
       "stale": false,
       "gaps": [
@@ -128,7 +128,7 @@
     "CPILFESL": {
       "status": "ok",
       "source": "FRED table",
-      "fetched": "2026-12-21",
+      "fetched": "2026-12-26",
       "latest": "2026-11-01",
       "stale": false,
       "gaps": [
@@ -142,19 +142,19 @@
     "PPIACO": {
       "status": "ok",
       "source": "FRED table",
-      "fetched": "2026-12-21",
+      "fetched": "2026-12-26",
       "latest": "2026-11-01",
       "stale": false,
       "gaps": [],
       "url": "https://fred.stlouisfed.org/series/PPIACO",
-      "added": 1,
-      "revised": 4,
+      "added": 0,
+      "revised": 0,
       "sha256": "d50a74e9079339c33c4e2ff2a1621cec57fec941090b9b58dafa6e6a47b7f3eb"
     },
     "WTISPLC": {
       "status": "ok",
       "source": "FRED table",
-      "fetched": "2026-12-21",
+      "fetched": "2026-12-26",
       "latest": "2026-11-01",
       "stale": false,
       "gaps": [],
@@ -166,7 +166,7 @@
     "AHETPI": {
       "status": "ok",
       "source": "FRED table",
-      "fetched": "2026-12-21",
+      "fetched": "2026-12-26",
       "latest": "2026-11-01",
       "stale": false,
       "gaps": [],
@@ -178,7 +178,7 @@
     "USREC": {
       "status": "ok",
       "source": "FRED table",
-      "fetched": "2026-12-21",
+      "fetched": "2026-12-26",
       "latest": "2026-11-01",
       "stale": false,
       "gaps": [],
@@ -190,12 +190,12 @@
     "FRENCH": {
       "status": "ok",
       "source": "Ken French",
-      "fetched": "2026-12-21",
+      "fetched": "2026-12-26",
       "latest": "2026-10-01",
       "stale": false,
       "gaps": [],
       "url": "https://mba.tuck.dartmouth.edu/pages/faculty/ken.french/Data_Library/f-f_factors.html",
-      "added": null,
+      "added": 0,
       "revised": null,
       "sha256": "9c00cb2594a9e31f18fde23770b4e2ac367abaea1225f50d6ba59d980c12efa1"
     }
